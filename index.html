@@ -196,6 +196,11 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .ma .nbtn { font: inherit; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .ma .nbtn.go { background: var(--cuan-solid); border-color: var(--cuan-solid); color: #fff; }
 .ma .nbtn:hover { filter: brightness(1.08); }
+.ma .nbtn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.ma .nt .pick { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ma .nt .pick input { font: inherit; font-size: 12px; min-width: 260px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--tipis-solid); background: #fff; color: var(--color-fg); }
+.ma .nt .pick input:focus { outline: 2px solid var(--tipis-solid); outline-offset: 1px; }
+.ma .nt .pick .hint { font-size: 11px; }
 
 /* Tab, upload, kosong */
 .ma .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border-line); }
@@ -749,13 +754,24 @@ MA.siapkan = (r, names) => {
   const meta = new Set(r.info_kampanye.map((x) => x.kampanye)), byNorm = new Map([...meta].map((m) => [MA.norm(m), m]));
   const auto = {};
   for (const x of r.harian_kampanye) if (!meta.has(x.kampanye) && byNorm.has(MA.norm(x.kampanye))) auto[x.kampanye] = byNorm.get(MA.norm(x.kampanye));
-  MA.up = {...r, names, base: r.harian_kampanye, map: {...auto}, manual: {}, auto: Object.keys(auto).length, ignored: new Set()};
+  // tag manual yang pernah disimpan di browser ini, dipakai lagi kalau tag & kampanyenya ada
+  const shop = new Set(r.harian_kampanye.map((x) => x.kampanye)), manual = {};
+  for (const [t, m] of Object.entries(MA.ingat())) if (shop.has(t) && !meta.has(t) && meta.has(m)) { manual[t] = m; delete auto[t]; }
+  MA.up = {...r, names, base: r.harian_kampanye, map: {...auto, ...manual}, manual, auto: Object.keys(auto).length, ignored: new Set()};
   MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map);
   MA.cekSinkron(); MA.cache = {};
   return MA.up;
 };
+MA.ingat = (obj) => {
+  try {
+    if (obj) localStorage.setItem('adi_tagmap', JSON.stringify(obj));
+    return JSON.parse(localStorage.getItem('adi_tagmap') || '{}') || {};
+  } catch (e) { return {}; }
+};
 MA.sinkron = (pairs, undo) => {
-  for (const [s, m] of pairs) { if (undo) { delete MA.up.map[s]; delete MA.up.manual[s]; } else { MA.up.map[s] = m; MA.up.manual[s] = m; } }
+  const mem = MA.ingat();
+  for (const [s, m] of pairs) { if (undo) { delete MA.up.map[s]; delete MA.up.manual[s]; delete mem[s]; } else { MA.up.map[s] = m; MA.up.manual[s] = m; mem[s] = m; } }
+  MA.ingat(mem);
   MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map);
   MA.cekSinkron(); MA.cache = {};
   dash.setParams({up: Date.now()});
@@ -771,6 +787,12 @@ dash.draw('syncNotif', (el) => {
     h.append('span').attr('class', 'muted').text(' Komisinya belum masuk ke kampanye mana pun. Cocokkan dengan nama kampanye Meta di bawah.');
     const withS = iss.filter((i) => i.saran);
     if (withS.length > 1) h.append('button').attr('class', 'nbtn go').text('Sinkronkan semua saran (' + withS.length + ')').on('click', () => MA.sinkron(withS.map((i) => [i.tag, i.saran])));
+    // daftar nama kampanye Meta untuk tagging manual (urut spend terbesar)
+    const sp = new Map();
+    for (const r of MA.up.harian_kampanye) sp.set(r.kampanye, (sp.get(r.kampanye) || 0) + r.spend_meta);
+    const metaNames = MA.up.info_kampanye.map((r) => r.kampanye).sort((a, b) => (sp.get(b) || 0) - (sp.get(a) || 0)), metaSet = new Set(metaNames);
+    const dl = box.append('datalist').attr('id', 'metaNames');
+    metaNames.forEach((m) => dl.append('option').attr('value', m).text(MA.up.info_kampanye.find((r) => r.kampanye === m).status === 'Aktif' ? 'Aktif' : 'Nonaktif'));
     const ul = box.append('ul');
     iss.forEach((i) => {
       const li = ul.append('li');
@@ -782,13 +804,20 @@ dash.draw('syncNotif', (el) => {
         li.append('code').attr('class', 'sug').text(i.saran);
         li.append('button').attr('class', 'nbtn go').text('✓ Sinkronkan').on('click', () => MA.sinkron([[i.tag, i.saran]]));
       } else li.append('span').attr('class', 'muted').text('→ tidak ada nama kampanye Meta yang mirip');
+      const pk = li.append('span').attr('class', 'pick');
+      pk.append('span').attr('class', 'arrow').text(i.saran ? 'atau hubungkan manual:' : 'hubungkan manual:');
+      const inp = pk.append('input').attr('type', 'text').attr('list', 'metaNames').attr('placeholder', 'Ketik / pilih nama kampanye Meta…').attr('aria-label', 'Kampanye Meta untuk tag ' + i.tag);
+      const btn = pk.append('button').attr('class', 'nbtn go').attr('disabled', true).text('✓ Hubungkan');
+      const cek = () => btn.attr('disabled', metaSet.has(inp.property('value').trim()) ? null : true);
+      inp.on('input', cek).on('change', cek).on('keydown', (e) => { if (e.key === 'Enter' && !btn.attr('disabled')) btn.node().click(); });
+      btn.on('click', () => { const m = inp.property('value').trim(); if (metaSet.has(m)) MA.sinkron([[i.tag, m]]); });
       li.append('button').attr('class', 'nbtn').text('Abaikan').on('click', () => { MA.up.ignored.add(i.tag); dash.draw('syncNotif'); });
     });
   }
   const man = Object.entries(MA.up.manual);
   if (man.length) {
     const box = sel.append('div').attr('class', 'nt ok');
-    box.append('div').attr('class', 'nth').append('b').text('✓ ' + man.length + ' tag sudah Anda sinkronkan (berlaku sampai data di-reset)');
+    box.append('div').attr('class', 'nth').append('b').text('✓ ' + man.length + ' tag sudah Anda hubungkan (tersimpan di browser ini, otomatis dipakai lagi di upload berikutnya)');
     const ul = box.append('ul');
     man.forEach(([s, m]) => {
       const li = ul.append('li');
