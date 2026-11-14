@@ -96,6 +96,9 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .ma #tabel-kampanye tbody tr:hover td { background: var(--ma-soft); }
 .ma #tabel-kampanye td.nm { white-space: nowrap; }
 .ma #tabel-kampanye .nm1 { font-weight: 650; color: var(--color-fg); }
+.ma .umur { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; vertical-align: 1px; text-decoration: none !important; }
+.ma .umur.test { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+.ma .umur.lama { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
 .ma #tabel-kampanye .nm2 { font-size: 11px; color: var(--color-fg-muted); margin-top: 2px; }
 .ma #tabel-kampanye td.strong { font-weight: 700; }
 .ma #tabel-kampanye td.bg-cuan { background: var(--cuan-bg) !important; color: var(--cuan-fg); }
@@ -385,6 +388,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <li><b>ROAS</b> = komisi ÷ biaya. <b>ROI</b> = net profit ÷ biaya. <b>Periode sebelumnya</b> = jumlah hari yang sama tepat sebelum periode dipilih; kosong kalau datanya tidak ada di file.</li>
       <li><b>Per kampanye</b>: komisi dihubungkan lewat Tag_link1 = nama kampanye. Tag yang sama juga dipakai trafik organik Reels, jadi ROAS per kampanye adalah gabungan iklan + organik.</li>
       <li><b>Aturan saran (kampanye aktif)</b>: biaya &lt; Rp60.000 → tunggu data; ROAS &lt; 1× → matikan; 3 hari terakhir periode ROAS &lt; 1× (biaya ≥ Rp30.000) → waspada; ROAS ≥ 3× → scale; ≥ 1,5× → pertahankan; 1–1,5× → ganti kreatif. Kampanye yang sudah mati tapi cuan (ROAS ≥ 1,5×) → layak dinyalakan lagi.</li>
+      <li><b>Umur kampanye</b> (bulatan di samping nama tag): D1 = hari pertama kampanye terpotong spend Meta, dihitung sampai tanggal akhir filter. D1–D5 = masa test (biru), &gt;D5 = sudah lewat test (abu-abu). Tanda ≥ berarti D1 jatuh di hari pertama data, jadi kampanye bisa jadi sudah jalan lebih lama.</li>
       <li>Status aktif/nonaktif diambil dari kolom "Penayangan kampanye" di file Meta, tidak berubah mengikuti filter tanggal.</li>
       <li>Semua perhitungan berjalan di browser Anda. File tidak dikirim atau disimpan ke server mana pun.</li>
     </ul>
@@ -772,7 +776,7 @@ MA.sinkron = (pairs, undo) => {
   const mem = MA.ingat();
   for (const [s, m] of pairs) { if (undo) { delete MA.up.map[s]; delete MA.up.manual[s]; delete mem[s]; } else { MA.up.map[s] = m; MA.up.manual[s] = m; mem[s] = m; } }
   MA.ingat(mem);
-  MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map);
+  MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map); MA.up._d1 = null;
   MA.cekSinkron(); MA.cache = {};
   dash.setParams({up: Date.now()});
 };
@@ -928,6 +932,8 @@ dash.draw('tbKampanye', (tb) => {
       const n1 = td.append('div').attr('class', 'nm1');
       n1.append('span').attr('class', 'chev').text(MA.openMain === v ? '▾' : '▸');
       n1.append('span').text(v);
+      const u = MA.umur(v);
+      if (u) n1.append('span').attr('class', 'umur ' + (u.n > 5 ? 'lama' : 'test')).attr('title', u.tip).text(u.label);
       td.append('div').attr('class', 'nm2').text(d.r.status + (MA.openMain === v ? ' · rincian terbuka' : ' · klik untuk rincian'));
     } else if (c.kind === 'tier') {
       const t = T(d.r); td.append('span').attr('class', 'tier t-' + t).text(MA.TIER[t]);
@@ -1011,6 +1017,20 @@ MA.buildDetail = (box, k, s, e, onClose) => {
   box.append('div').attr('class', 'mfoot').text(rows.length + ' hari data · klik baris kampanye lagi, tombol Tutup, atau Esc untuk menutup');
 };
 
+// Umur kampanye: D1 = hari pertama ada spend Meta; umur dihitung sampai tanggal akhir filter
+MA.umur = (k) => {
+  if (!MA.up) return null;
+  if (!MA.up._d1) {
+    const m = new Map();
+    for (const r of MA.up.harian_kampanye) if (r.spend_meta > 0 && (!m.has(r.kampanye) || r.tanggal < m.get(r.kampanye))) m.set(r.kampanye, r.tanggal);
+    MA.up._d1 = m;
+  }
+  const d1 = MA.up._d1.get(k); if (!d1) return null;
+  const last = MA.range()[1]; if (!last || last < d1) return null;
+  const n = MA.diffDay(d1, last) + 1, awal = d1 === MA.days()[0];
+  const label = n > 5 ? '>D5' : (awal ? '≥D' : 'D') + n;
+  return {n, label, d1, tip: 'Umur kampanye: ' + (n > 5 ? 'lebih dari 5 hari' : 'hari ke-' + n) + ' · D1 ' + MA.tgl(d1) + (awal && n <= 5 ? ' (D1 = hari pertama data, bisa jadi kampanye sudah jalan lebih lama)' : '')};
+};
 // ADI INSTANT KILL - NEW: kampanye aktif yang D1-nya jatuh di periode terpilih, hasil test D1–D5
 MA.addDay = (t, n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 MA.diffDay = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000);
