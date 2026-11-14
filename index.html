@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANALISA ADI — Instant Kill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  --color-fg: #0F172A; --color-fg-muted: #64748B; --color-bg: #F6F7F9; --color-panel: #FFFFFF; --color-border-line: #E5E7EB;
+  --color-ok: #059669; --color-warn: #D97706; --color-bad: #DC2626;
+  --font-anthropic-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 24px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 24px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-pad-xl: 24px; --cds-radius: 10px;
+  --cds-text-secondary: #64748B; --cds-surface-popover: #FFFFFF; --cds-border: #E5E7EB; --cds-shadow-popover: 0 8px 24px rgba(15,23,42,.14);
+  --cds-chart-grid: #EEF0F3; --cds-chart-axis: #CBD5E1; --cds-chart-reference: #94A3B8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 28px 24px 48px; }
+@media (max-width: 640px) { .wrap { padding: 16px 12px 32px; } }
+
+.ma { --ma-accent: #EE4D2D; --ma-soft: color-mix(in srgb, #EE4D2D 10%, transparent); display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.ma { --cuan-bg: #D1FAE5; --cuan-fg: #065F46; --cuan-solid: #059669; --tipis-bg: #FEF3C7; --tipis-fg: #92400E; --tipis-solid: #D97706; --boncos-bg: #FEE2E2; --boncos-fg: #991B1B; --boncos-solid: #DC2626; }
+.ma h1 { font-size: var(--cds-font-size-title); font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.ma h2 { font-size: var(--cds-font-size-heading); font-weight: 700; margin: 0; }
+.ma h1 .badge { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: var(--ma-accent); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ma .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; line-height: 1.5; }
+.ma .head { display: flex; align-items: center; gap: var(--cds-gap-md); }
+.ma .logo { width: 40px; height: 40px; border-radius: 11px; background: var(--ma-accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; flex: none; }
+.ma .bar { position: sticky; top: 0; z-index: 5; background: var(--color-bg); padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+.ma .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ma .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; white-space: nowrap; }
+.ma .btn:hover { border-color: var(--ma-accent); }
+.ma .btn[aria-pressed=true] { background: var(--ma-accent); border-color: var(--ma-accent); color: #fff; }
+.ma .dates { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: auto; }
+.ma .dates input, .ma .search { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg); }
+.ma .range { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); width: 100%; }
+.ma .range b { color: var(--color-fg); font-weight: 600; }
+.ma .lead { font-size: var(--cds-font-size-body); line-height: 1.6; margin: 0; padding: var(--cds-pad-md) var(--cds-pad-lg); background: var(--ma-soft); border-left: 3px solid var(--ma-accent); border-radius: var(--cds-radius); }
+.ma .lead b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ma .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.ma .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 12px; padding: var(--cds-pad-lg); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.ma .kpi .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ma .kpi .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 4px; letter-spacing: -0.01em; white-space: nowrap; }
+.ma .kpi .delta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ma .kpi.hero { border-top: 3px solid var(--ma-accent); }
+.ma .good { color: var(--color-ok); } .ma .bad { color: var(--color-bad); }
+.ma .mix { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--color-border-line); margin: var(--cds-gap-sm) 0; }
+.ma .mix span { display: block; height: 100%; }
+.ma .mixleg { display: flex; justify-content: space-between; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-wrap: wrap; }
+.ma .mixleg b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.ma .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.ma .sechead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+.ma .chart { position: relative; min-height: 240px; }
+.ma .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ma .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 3; }
+.ma .legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-wrap: wrap; }
+.ma .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.ma .tw { overflow-x: auto; }
+.ma table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ma th { text-align: left; font-weight: 600; color: var(--color-fg-muted); padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; background: var(--color-panel); }
+.ma td { padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ma td.n, .ma th.n { text-align: right; white-space: nowrap; }
+.ma td.why { color: var(--color-fg-muted); min-width: 220px; }
+.ma .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ma .chip.ok { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 12%, transparent); }
+.ma .chip.warn { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 14%, transparent); }
+.ma .chip.bad { color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 12%, transparent); }
+.ma .chip.mut { color: var(--color-fg-muted); background: var(--color-bg); }
+.ma .tools { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-sm); }
+.ma .search { min-width: 180px; flex: 1; max-width: 280px; }
+.ma .empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md) 0; }
+.ma details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ma details summary { cursor: pointer; font-weight: 600; color: var(--color-fg); }
+.ma details li { margin-bottom: var(--cds-gap-xs); line-height: 1.5; }
+
+/* Daftar kampanye */
+.ma #tabel-kampanye { border-collapse: separate; border-spacing: 0; }
+.ma #tabel-kampanye thead th { position: sticky; top: 0; z-index: 1; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; padding: 12px; cursor: pointer; user-select: none; }
+.ma #tabel-kampanye thead th:hover { color: var(--ma-accent); }
+.ma #tabel-kampanye thead th::after { content: ' ⇅'; opacity: .35; font-size: 10px; }
+.ma #tabel-kampanye thead th[aria-sort=descending]::after { content: ' ▼'; opacity: 1; color: var(--ma-accent); }
+.ma #tabel-kampanye thead th[aria-sort=ascending]::after { content: ' ▲'; opacity: 1; color: var(--ma-accent); }
+.ma #tabel-kampanye td { padding: 12px; vertical-align: middle; font-size: 13px; }
+.ma #tabel-kampanye tbody tr td:first-child { border-left: 5px solid transparent; }
+.ma #tabel-kampanye tbody tr.row-cuan td:first-child { border-left-color: var(--cuan-solid); }
+.ma #tabel-kampanye tbody tr.row-tipis td:first-child { border-left-color: var(--tipis-solid); }
+.ma #tabel-kampanye tbody tr.row-boncos td:first-child { border-left-color: var(--boncos-solid); }
+.ma #tabel-kampanye tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-fg) 2.5%, transparent); }
+.ma #tabel-kampanye tbody tr:hover td { background: var(--ma-soft); }
+.ma #tabel-kampanye td.nm { white-space: nowrap; }
+.ma #tabel-kampanye .nm1 { font-weight: 650; color: var(--color-fg); }
+.ma #tabel-kampanye .nm2 { font-size: 11px; color: var(--color-fg-muted); margin-top: 2px; }
+.ma #tabel-kampanye td.strong { font-weight: 700; }
+.ma #tabel-kampanye td.bg-cuan { background: var(--cuan-bg) !important; color: var(--cuan-fg); }
+.ma #tabel-kampanye td.bg-tipis { background: var(--tipis-bg) !important; color: var(--tipis-fg); }
+.ma #tabel-kampanye td.bg-boncos { background: var(--boncos-bg) !important; color: var(--boncos-fg); }
+.ma #tabel-kampanye tbody tr.clickable { cursor: pointer; }
+.ma #tabel-kampanye tbody tr.clickable:hover .nm1 { color: var(--ma-accent); text-decoration: underline; }
+.ma #daftar .tw { max-height: 640px; overflow: auto; border: 1px solid var(--color-border-line); border-radius: 10px; }
+.ma .pill { display: inline-block; min-width: 64px; text-align: center; padding: 5px 10px; border-radius: 8px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.ma .pill.p-cuan { background: var(--cuan-solid); } .ma .pill.p-tipis { background: var(--tipis-solid); } .ma .pill.p-boncos { background: var(--boncos-solid); } .ma .pill.p-org { background: var(--color-fg-muted); }
+.ma .tier { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+.ma .tier.t-cuan { background: var(--cuan-solid); color: #fff; } .ma .tier.t-tipis { background: var(--tipis-solid); color: #fff; } .ma .tier.t-boncos { background: var(--boncos-solid); color: #fff; } .ma .tier.t-org { background: var(--color-bg); color: var(--color-fg-muted); border: 1px solid var(--color-border-line); }
+.ma .tierleg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+
+/* Rincian harian */
+.ma .chev { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; margin-right: 6px; border-radius: 5px; background: var(--ma-soft); color: var(--ma-accent); font-size: 12px; }
+.ma tr.is-open .chev { background: var(--ma-accent); color: #fff; }
+.ma tr.is-open > td { background: var(--ma-soft) !important; }
+.ma tr.is-open > td.bg-cuan { background: var(--cuan-bg) !important; } .ma tr.is-open > td.bg-tipis { background: var(--tipis-bg) !important; } .ma tr.is-open > td.bg-boncos { background: var(--boncos-bg) !important; }
+.ma tbody tr.detail-row > td { padding: 0 !important; border-left: 0 !important; background: var(--color-bg) !important; cursor: default; }
+.ma .dpanel { margin: 6px 12px 18px 24px; border: 2px solid var(--ma-accent); border-radius: 14px; background: var(--color-panel); box-shadow: 0 8px 24px rgba(0,0,0,.08); position: sticky; left: 24px; max-width: min(1200px, calc(100vw - 120px)); overflow: hidden; }
+.ma .dpanel .dday { font-weight: 650; white-space: nowrap; }
+.ma .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 24px 12px; }
+.ma .mtitle { font-size: 20px; font-weight: 700; }
+.ma .mtitle .acc { color: var(--ma-accent); }
+.ma .mclose { font: inherit; font-size: 13px; font-weight: 600; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; flex: none; }
+.ma .mclose:hover { border-color: var(--ma-accent); color: var(--ma-accent); }
+.ma .msum { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; padding: 0 24px 16px; }
+.ma .mcard { border: 1px solid var(--color-border-line); border-radius: 10px; padding: 10px 14px; }
+.ma .mcard .lab { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); }
+.ma .mcard .val { font-size: 18px; font-weight: 750; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ma .mcard.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); border-color: var(--cuan-solid); }
+.ma .mcard.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); border-color: var(--tipis-solid); }
+.ma .mcard.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); border-color: var(--boncos-solid); }
+.ma .mcard.bg-cuan .lab, .ma .mcard.bg-tipis .lab, .ma .mcard.bg-boncos .lab { color: inherit; opacity: .8; }
+.ma .mbody { overflow: auto; border-top: 1px solid var(--color-border-line); border-bottom: 1px solid var(--color-border-line); }
+.ma .mtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ma .mtable th { position: sticky; top: 0; z-index: 1; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; padding: 12px; background: var(--color-panel); }
+.ma .mtable td { padding: 12px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; vertical-align: middle; }
+.ma .mtable tbody tr td:first-child { border-left: 5px solid transparent; font-weight: 650; }
+.ma .mtable tbody tr.row-cuan td:first-child { border-left-color: var(--cuan-solid); }
+.ma .mtable tbody tr.row-tipis td:first-child { border-left-color: var(--tipis-solid); }
+.ma .mtable tbody tr.row-boncos td:first-child { border-left-color: var(--boncos-solid); }
+.ma .mtable td.strong { font-weight: 700; }
+.ma .mtable td.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma .mtable td.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma .mtable td.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+.ma .mfoot { padding: 12px 24px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+
+/* ADI INSTANT KILL */
+.ma .newbadge { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: var(--ma-accent); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+.ma #instant-kill { border-top: 4px solid var(--ma-accent); }
+.ma #instant-kill .tw { border: 1px solid var(--color-border-line); border-radius: 10px; overflow-x: auto; }
+.ma #tabel-new { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.ma #tabel-new th { text-transform: uppercase; font-size: 11px; letter-spacing: .04em; padding: 12px; }
+.ma #tabel-new th.c, .ma #tabel-new td.c { text-align: center; }
+.ma #tabel-new td { padding: 10px 12px; vertical-align: middle; border-bottom: 1px solid var(--color-border-line); }
+.ma #tabel-new tbody tr td:first-child { border-left: 5px solid transparent; white-space: nowrap; }
+.ma #tabel-new tbody tr.row-cuan td:first-child { border-left-color: var(--cuan-solid); }
+.ma #tabel-new tbody tr.row-tipis td:first-child { border-left-color: var(--tipis-solid); }
+.ma #tabel-new tbody tr.row-boncos td:first-child { border-left-color: var(--boncos-solid); }
+.ma #tabel-new tbody tr.clickable { cursor: pointer; }
+.ma #tabel-new tbody tr.clickable:hover .nm1 { color: var(--ma-accent); text-decoration: underline; }
+.ma #tabel-new .nm1 { font-weight: 650; }
+.ma #tabel-new .nm2 { font-size: 11px; color: var(--color-fg-muted); margin-top: 2px; }
+.ma #tabel-new td.dcell { text-align: center; min-width: 110px; border-left: 1px solid var(--color-border-line); }
+.ma #tabel-new td.dcell.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma #tabel-new td.dcell.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma #tabel-new td.dcell.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+.ma #tabel-new td.dcell.future { background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--color-fg) 5%, transparent) 6px 12px); }
+.ma #tabel-new .dtgl { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; margin-bottom: 4px; }
+.ma #tabel-new .dcpc { font-size: 12px; font-weight: 650; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.ma #tabel-new .dmut { font-size: 12px; color: var(--color-fg-muted); }
+.ma #tabel-new .trend { font-size: 11px; font-weight: 800; }
+.ma #tabel-new td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ma #tabel-new td.netc { font-weight: 800; font-size: 14px; border-left: 1px solid var(--color-border-line); }
+.ma #tabel-new td.netc.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma #tabel-new td.netc.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma #tabel-new td.netc.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+
+/* Notifikasi sinkron tag */
+.ma .notif { display: flex; flex-direction: column; gap: 8px; }
+.ma .notif:empty { display: none; }
+.ma .nt { border-radius: 12px; padding: 12px 16px; font-size: 13px; border: 1px solid var(--color-border-line); background: var(--color-panel); line-height: 1.5; }
+.ma .nt.warn { border: 2px solid var(--tipis-solid); background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma .nt.ok { border-color: var(--cuan-solid); background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma .nt.muted { color: var(--color-fg-muted); }
+.ma .nt summary { cursor: pointer; }
+.ma .nt .ntl { margin-top: 8px; font-size: 12px; word-break: break-word; }
+.ma .nth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ma .nt .muted { opacity: .8; }
+.ma .nt ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ma .nt li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #fff 55%, transparent); }
+.ma .nt li .lab { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.ma .nt code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); }
+.ma .nt code.sug { border-color: var(--cuan-solid); color: var(--cuan-fg); background: var(--cuan-bg); }
+.ma .nt .arrow { font-weight: 700; }
+.ma .nbtn { font: inherit; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.ma .nbtn.go { background: var(--cuan-solid); border-color: var(--cuan-solid); color: #fff; }
+.ma .nbtn:hover { filter: brightness(1.08); }
+
+/* Tab, upload, kosong */
+.ma .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border-line); }
+.ma .tab { font: inherit; font-size: var(--cds-font-size-body); font-weight: 600; padding: 10px 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-fg-muted); cursor: pointer; margin-bottom: -1px; }
+.ma .tab[aria-selected=true] { color: var(--ma-accent); border-bottom-color: var(--ma-accent); }
+.ma .tabs .reset { margin-left: auto; align-self: center; font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.ma .tabs .reset:hover { border-color: var(--ma-accent); color: var(--ma-accent); }
+.ma .pane { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.ma [hidden] { display: none !important; }
+.ma .kosong { text-align: center; padding: 48px 24px; border: 2px dashed var(--color-border-line); border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-sm); }
+.ma .banner { font-size: var(--cds-font-size-caption); padding: 8px 12px; border-radius: 8px; background: var(--color-panel); border: 1px dashed var(--color-border-line); color: var(--color-fg-muted); }
+.ma .banner.up { border-style: solid; border-color: var(--ma-accent); background: var(--ma-soft); color: var(--color-fg); }
+.ma .upgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+.ma .drop { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 12px; padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.ma .drop h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: 700; }
+.ma .drop input[type=file] { font: inherit; font-size: var(--cds-font-size-body); font-weight: 600; width: 100%; padding: 16px; border: 2px dashed var(--ma-accent); border-radius: 12px; background: var(--ma-soft); color: var(--color-fg); cursor: pointer; }
+.ma .drop input[type=file]:hover { background: color-mix(in srgb, #EE4D2D 18%, transparent); }
+.ma .drop input[type=file]::file-selector-button { font: inherit; font-weight: 700; margin-right: 14px; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--ma-accent); color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(238,77,45,.35); }
+.ma .drop .hint { font-size: var(--cds-font-size-caption); color: var(--ma-accent); font-weight: 600; margin: 0; }
+.ma .drop ol { margin: 0; padding-left: 18px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.6; }
+.ma .primary { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--ma-accent); color: #fff; cursor: pointer; }
+.ma .primary[disabled] { opacity: .5; cursor: default; }
+.ma .upstatus { font-size: var(--cds-font-size-caption); line-height: 1.6; white-space: pre-line; }
+.ma .upstatus.err { color: var(--color-bad); } .ma .upstatus.ok { color: var(--color-ok); }
+.ma .foot { text-align: center; padding: 20px 0 4px; border-top: 1px solid var(--color-border-line); font-size: 13px; color: var(--color-fg-muted); }
+.ma .foot b { color: var(--color-fg); font-weight: 700; }
+.ma .foot .love { color: var(--ma-accent); font-size: 15px; }
+.ma { --hk: #7AA5F8; --hb: #FFB089; }
+.ma #harian.soft { border-radius: 18px; padding: 22px 24px; }
+.ma #harian .bk { fill: var(--hk); } .ma #harian .bb { fill: var(--hb); }
+.ma #harian .gl { stroke: var(--cds-chart-grid); stroke-dasharray: 3 5; }
+.ma #harian .ax text { fill: var(--color-fg-muted); font-size: 11px; }
+.ma #harian .hov { fill: transparent; transition: fill .15s; }
+.ma #harian .day.hover .hov { fill: color-mix(in srgb, var(--hk) 12%, transparent); }
+.ma #harian .day.off { opacity: .3; } .ma #harian .xl.off { opacity: .4; }
+.ma #harian .nl rect { stroke-width: 1; }
+.ma #harian .nl.pos rect { fill: #E7F8EF; stroke: #B7E9CF; } .ma #harian .nl.pos text { fill: #0F7B53; }
+.ma #harian .nl.neg rect { fill: #FDECEC; stroke: #F7C5C5; } .ma #harian .nl.neg text { fill: #B42318; }
+.ma #harian .nl text { font-size: 11px; font-weight: 700; }
+.ma #harian .xd { fill: var(--color-fg); font-size: 12px; font-weight: 600; }
+.ma #harian .xw { fill: var(--color-fg-muted); font-size: 10px; }
+.ma #harian .legend span { display: inline-flex; align-items: center; }
+.ma #harian .legend i.lk, .ma #harian .legend i.lb { width: 10px; height: 10px; border-radius: 50%; }
+.ma #harian .legend i.lk { background: var(--hk); } .ma #harian .legend i.lb { background: var(--hb); }
+.ma .hchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ma .hchip { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 14px; background: var(--color-bg); border: 1px solid var(--color-border-line); }
+.ma .hchip .hl { font-size: 11px; color: var(--color-fg-muted); }
+.ma .hchip .hv { font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.ma .hchip.pos { background: #ECFAF3; border-color: #C6EEDB; } .ma .hchip.pos .hv { color: #0F7B53; }
+.ma .hchip.neg { background: #FDF0F0; border-color: #F7CFCF; } .ma .hchip.neg .hv { color: #B42318; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ma">
+  <header class="head" id="judul">
+    <div class="logo">A</div>
+    <div>
+      <h1>ANALISA ADI <span class="badge">Instant Kill</span></h1>
+      <p class="sub">Biaya dari Meta Ads (+ PPN 5%), komisi dari laporan Affiliate Shopee · dicocokkan lewat nama kampanye = Tag_link1</p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Halaman">
+    <button class="tab" role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
+    <button class="tab" role="tab" data-tab="upload" aria-selected="true">Upload data</button>
+    <button class="reset" id="up-reset" title="Kosongkan data dan upload ulang 2 file">↻ Reset data</button>
+  </nav>
+
+  <section class="pane" id="dashboard" hidden>
+  <div class="kosong" id="kosong">
+    <h2>Belum ada data</h2>
+    <p class="sub">Upload laporan Meta Ads dan laporan komisi Shopee Affiliate untuk melihat performa.</p>
+    <button class="primary" id="ke-upload">Upload 2 file</button>
+  </div>
+  <div class="banner" data-draw="srcBanner">—</div>
+  <div class="notif" id="notifikasi" data-draw="syncNotif"></div>
+  <div class="bar" id="filter">
+    <div class="chips" role="group" aria-label="Pilih periode">
+      <button class="btn" data-preset="all">Semua</button>
+      <button class="btn" data-preset="last:7">7 hari terakhir</button>
+      <button class="btn" data-preset="last:3">3 hari terakhir</button>
+      <button class="btn" data-preset="last:1">Hari terakhir</button>
+      <button class="btn" data-preset="first:7">7 hari pertama</button>
+    </div>
+    <div class="dates">
+      <label for="f-start">Dari</label><input type="date" id="f-start" data-draw="fDate">
+      <label for="f-end">sampai</label><input type="date" id="f-end" data-draw="fDate">
+    </div>
+    <div class="range">Menampilkan <b data-draw="rangeLabel">—</b> · dibanding <span data-draw="prevLabel">—</span></div>
+  </div>
+
+  <p class="lead" id="ringkasan">Biaya iklan + PPN <b data-draw="v" data-fmt="rp" data-src="periode" data-field="biaya">—</b> menghasilkan total komisi <b data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi">—</b>, net profit <b data-draw="v" data-fmt="rp" data-src="periode" data-field="profit">—</b> (ROAS <b data-draw="v" data-fmt="r2" data-src="periode" data-field="roas">—</b>×). Dari kampanye yang sedang aktif, <b data-draw="v" data-fmt="n" data-src="aksi" data-field="n_scale">—</b> layak di-scale, <b data-draw="v" data-fmt="n" data-src="aksi" data-field="n_waspada">—</b> perlu diwaspadai atau diganti kreatifnya, dan <b data-draw="v" data-fmt="n" data-src="aksi" data-field="n_matikan">—</b> sebaiknya dimatikan.</p>
+
+  <section class="kpis" id="angka-utama">
+    <div class="card kpi hero"><div class="lab">Ad spend + PPN</div><div class="val" data-draw="v" data-fmt="rp" data-src="periode" data-field="biaya">—</div><div class="delta"><span data-draw="chg" data-dir="0" data-field="chg_biaya">—</span> vs periode sebelumnya</div></div>
+    <div class="card kpi hero"><div class="lab">Total komisi</div><div class="val" data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi">—</div><div class="delta"><span data-draw="chg" data-dir="1" data-field="chg_komisi">—</span> vs periode sebelumnya</div></div>
+    <div class="card kpi hero"><div class="lab">Net profit</div><div class="val" data-draw="v" data-fmt="rp" data-good="0" data-src="periode" data-field="profit">—</div><div class="delta"><span data-draw="chg" data-dir="1" data-field="chg_profit">—</span> vs periode sebelumnya</div></div>
+    <div class="card kpi hero"><div class="lab">ROAS</div><div class="val" data-draw="v" data-fmt="x" data-good="1" data-src="periode" data-field="roas">—</div><div class="delta"><span data-draw="chg" data-dir="1" data-field="chg_roas">—</span> vs periode sebelumnya</div></div>
+    <div class="card kpi"><div class="lab">ROI</div><div class="val" data-draw="v" data-fmt="pct" data-good="0" data-src="periode" data-field="roi">—</div><div class="delta">net profit ÷ biaya</div></div>
+    <div class="card kpi"><div class="lab">GMV</div><div class="val" data-draw="v" data-fmt="rp" data-src="periode" data-field="gmv">—</div><div class="delta"><span data-draw="chg" data-dir="1" data-field="chg_gmv">—</span> vs periode sebelumnya</div></div>
+    <div class="card kpi"><div class="lab">Total pesanan</div><div class="val" data-draw="v" data-fmt="n" data-src="periode" data-field="pesanan">—</div><div class="delta"><span data-draw="v" data-fmt="n" data-src="periode" data-field="produk_terjual">—</span> produk terjual</div></div>
+    <div class="card kpi"><div class="lab">Meta clicks</div><div class="val" data-draw="v" data-fmt="n" data-src="periode" data-field="klik">—</div><div class="delta">pesanan tanpa komisi <span data-draw="v" data-fmt="pct" data-src="periode" data-field="zero_komisi">—</span></div></div>
+  </section>
+
+  <section class="card" id="asal-komisi">
+    <div class="sechead"><h2>Dari mana komisinya?</h2><span class="sub">Komisi yang Selesai <b data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi_selesai">—</b> · masih Tertunda <b data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi_tertunda">—</b></span></div>
+    <div class="mix" data-draw="mixBar"></div>
+    <div class="mixleg">
+      <span><i class="dot" data-draw="dotA"></i>Tag yang diiklankan <b data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi_tag_iklan">—</b></span>
+      <span><i class="dot" data-draw="dotB"></i>Tag tanpa biaya iklan (organik) <b data-draw="v" data-fmt="rp" data-src="periode" data-field="komisi_organik">—</b></span>
+    </div>
+  </section>
+
+  <section class="card soft" id="harian">
+    <div class="sechead"><div><h2>Komisi vs biaya per hari</h2><div class="hchips" data-draw="harianChips"></div></div>
+      <div class="legend"><span><i class="lk"></i>Komisi</span><span><i class="lb"></i>Ad spend + PPN</span><span class="lhint">label di atas = net profit hari itu</span></div>
+    </div>
+    <div class="chart" id="chart-harian" data-draw="dailyChart2">—</div>
+  </section>
+
+  <section class="card" id="instant-kill">
+    <div class="sechead">
+      <div>
+        <h2>ADI INSTANT KILL <span class="newbadge">NEW</span></h2>
+        <p class="sub">Kampanye <b>aktif</b> yang <b>D1</b>-nya jatuh di periode yang dipilih, lalu hasil test <b>D1–D5</b>-nya. D1 = hari pertama kampanye ada biaya iklan. Tiap hari: ROAS (komisi ÷ spend + PPN) dan CPC (spend ÷ klik Meta). Hari setelah tanggal akhir filter tidak dihitung. Kampanye yang sudah jalan sejak hari pertama data tidak ditampilkan karena D1-nya tidak diketahui.</p>
+      </div>
+    </div>
+    <div class="tierleg"><span class="tier t-cuan">▲ CUAN</span><span>ROAS ≥ 1,5×</span><span class="tier t-tipis">■ TIPIS</span><span>1–1,5×</span><span class="tier t-boncos">▼ BONCOS</span><span>&lt; 1×</span><span>· D1 biasanya belum satu hari penuh · klik baris untuk rincian harian</span></div>
+    <div class="tw">
+      <table id="tabel-new">
+        <thead><tr>
+          <th>Tag / Kampanye</th>
+          <th class="c">D1</th><th class="c">D2</th><th class="c">D3</th><th class="c">D4</th><th class="c">D5</th>
+          <th class="n">Net profit</th>
+          <th class="c">ROAS total</th>
+        </tr></thead>
+        <tbody data-draw="tbNew"></tbody>
+      </table>
+    </div>
+    <div class="empty" data-draw="tbNewEmpty"></div>
+  </section>
+
+  <section class="card" id="daftar">
+    <div class="sechead"><h2>Daftar kampanye</h2></div>
+    <div class="tools">
+      <div class="chips" role="group" aria-label="Tampilkan">
+        <button class="btn seg" data-seg="semua">Semua</button>
+        <button class="btn seg" data-seg="aktif">Aktif</button>
+        <button class="btn seg" data-seg="nyala">Layak nyala lagi</button>
+        <button class="btn seg" data-seg="organik">Organik</button>
+      </div>
+      <input class="search" id="cari" type="search" placeholder="Cari nama kampanye…" aria-label="Cari nama kampanye">
+    </div>
+    <div class="tierleg"><span>Warna baris &amp; kolom:</span><span class="tier t-cuan">▲ CUAN</span><span>ROAS ≥ 1,5×</span><span class="tier t-tipis">■ TIPIS</span><span>1–1,5×</span><span class="tier t-boncos">▼ BONCOS</span><span>&lt; 1×</span><span>· klik judul kolom untuk mengurutkan · <b>klik baris untuk rincian harian</b></span></div>
+    <div class="tw">
+      <table id="tabel-kampanye">
+        <thead><tr>
+          <th data-field="kampanye">Tag / Kampanye</th>
+          <th data-field="hasil">Hasil</th>
+          <th class="n" data-field="biaya">Spend + PPN</th>
+          <th class="n" data-field="komisi">Komisi</th>
+          <th class="n" data-field="profit">Net profit</th>
+          <th class="n" data-field="roas">ROAS</th>
+          <th class="n" data-field="klik">Klik Meta</th>
+          <th class="n" data-field="order">Order</th>
+          <th class="n" data-field="gmv">GMV</th>
+          <th data-field="keputusan">Saran</th>
+          <th data-field="alasan">Alasan</th>
+        </tr></thead>
+        <tbody data-draw="tbKampanye"></tbody>
+      </table>
+    </div>
+    <div class="empty" data-draw="tbEmpty"></div>
+  </section>
+
+  <details id="catatan">
+    <summary>Cara hitung &amp; batasan data</summary>
+    <ul>
+      <li><b>Biaya</b> = belanja Meta × 1,05 (PPN 5%).</li>
+      <li><b>Total komisi</b> = seluruh Komisi Bersih Affiliate di laporan pada tanggal pesanan di periode itu, termasuk tag yang tidak diiklankan. Pesanan Dibatalkan komisinya 0. Komisi Tertunda masih bisa batal.</li>
+      <li><b>ROAS</b> = komisi ÷ biaya. <b>ROI</b> = net profit ÷ biaya. <b>Periode sebelumnya</b> = jumlah hari yang sama tepat sebelum periode dipilih; kosong kalau datanya tidak ada di file.</li>
+      <li><b>Per kampanye</b>: komisi dihubungkan lewat Tag_link1 = nama kampanye. Tag yang sama juga dipakai trafik organik Reels, jadi ROAS per kampanye adalah gabungan iklan + organik.</li>
+      <li><b>Aturan saran (kampanye aktif)</b>: biaya &lt; Rp60.000 → tunggu data; ROAS &lt; 1× → matikan; 3 hari terakhir periode ROAS &lt; 1× (biaya ≥ Rp30.000) → waspada; ROAS ≥ 3× → scale; ≥ 1,5× → pertahankan; 1–1,5× → ganti kreatif. Kampanye yang sudah mati tapi cuan (ROAS ≥ 1,5×) → layak dinyalakan lagi.</li>
+      <li>Status aktif/nonaktif diambil dari kolom "Penayangan kampanye" di file Meta, tidak berubah mengikuti filter tanggal.</li>
+      <li>Semua perhitungan berjalan di browser Anda. File tidak dikirim atau disimpan ke server mana pun.</li>
+    </ul>
+  </details>
+  </section>
+
+  <section class="pane" id="upload">
+    <div>
+      <h2>Upload data</h2>
+      <p class="sub">Pilih export dari Meta Ads dan Shopee Affiliate, lalu tekan Proses. File diolah langsung di browser Anda dan tidak disimpan ke server mana pun. Tekan Reset data atau buka ulang halaman untuk mengosongkan dashboard.</p>
+    </div>
+    <div class="upgrid">
+      <div class="drop">
+        <h3>1. Laporan Meta Ads (.csv)</h3>
+        <p class="hint">⬇ Klik tombol oranye di bawah, atau seret file CSV ke kotak ini</p>
+        <input type="file" id="up-meta" accept=".csv,text/csv" aria-label="File CSV Meta Ads">
+        <ol>
+          <li>Ads Manager → Laporan, level Kampanye.</li>
+          <li>Rincian: <b>Waktu → Hari</b> (wajib, supaya filter tanggal akurat).</li>
+          <li>Kolom minimal: Nama kampanye, Penayangan kampanye, Jumlah yang dibelanjakan (IDR), Hasil, Impresi.</li>
+          <li>Export sebagai CSV (bahasa Indonesia).</li>
+        </ol>
+      </div>
+      <div class="drop">
+        <h3>2. Laporan Komisi Shopee Affiliate (.csv)</h3>
+        <p class="hint">⬇ Klik tombol oranye di bawah, atau seret file CSV ke kotak ini</p>
+        <input type="file" id="up-shopee" accept=".csv,text/csv" aria-label="File CSV Shopee Affiliate">
+        <ol>
+          <li>Shopee Affiliate → Laporan Komisi.</li>
+          <li>Pilih periode yang sama dengan laporan Meta.</li>
+          <li>Export CSV (AffiliateCommissionReport_…).</li>
+          <li>Tag_link1 harus sama dengan nama kampanye Meta.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="primary" id="up-go">Proses &amp; tampilkan</button>
+    </div>
+    <div class="upstatus" data-draw="upStatus"></div>
+  </section>
+  <footer class="foot">
+    <div>Tools dibuat oleh <b>RocketBersamaTechnology</b> · created with <span class="love" aria-label="love">♥</span></div>
+  </footer>
+</div>
+</div>
+
+<script>
+// Mesin tampilan kecil: menjalankan ulang semua "gambar" (data-draw) saat data atau filter berubah
+window.dash = (() => {
+  let params = {start: '', end: '', up: 0};
+  const draws = new Map(), onData = [];
+  const runOne = (name) => {
+    const fn = draws.get(name); if (!fn) return;
+    document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+      if (el.closest('[hidden]')) return;
+      try { fn(el); } catch (e) { console.error('draw ' + name, e); }
+    });
+  };
+  const runAll = () => { onData.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); draws.forEach((_, n) => runOne(n)); };
+  let pending = false;
+  const schedule = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; runAll(); }); };
+  window.addEventListener('resize', schedule);
+  return {
+    draw(name, fn) { if (fn) { draws.set(name, fn); schedule(); } else runOne(name); },
+    params: () => params,
+    setParams(p) { params = {...params, ...p}; schedule(); },
+    onData(fn) { onData.push(fn); schedule(); },
+    setLink(id) { try { history.replaceState(null, '', '#' + id); } catch (e) {} schedule(); },
+    colors: ['#2563EB', '#F97316', '#14B8A6']
+  };
+})();
+</script>
+
+<script>
+// Mengolah 2 file export (Meta Ads CSV & Shopee Affiliate CSV) menjadi data per hari per kampanye.
+(function () {
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const rows = []; let row = [], f = '', q = false, i = 0; const n = text.length;
+    while (i < n) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+        f += c; i++; continue;
+      }
+      if (c === '"') { q = true; i++; continue; }
+      if (c === ',') { row.push(f); f = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
+      f += c; i++;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    const head = (rows.shift() || []).map((h) => h.trim());
+    return {head, rows: rows.filter((r) => r.length > 1)};
+  }
+  const num = (v) => { const x = parseFloat(String(v || '').replace(/[^0-9.\-]/g, '')); return isNaN(x) ? 0 : x; };
+  const tag = (v) => String(v || '').trim().split(/\s+/)[0] || '';
+  function need(head, cols, label) {
+    const miss = cols.filter((c) => head.indexOf(c) < 0);
+    if (miss.length) throw new Error('File ' + label + ' tidak punya kolom: ' + miss.join(', '));
+    const ix = {}; cols.forEach((c) => { ix[c] = head.indexOf(c); }); return ix;
+  }
+  function build(metaText, shopeeText) {
+    const M = parseCSV(metaText), S = parseCSV(shopeeText);
+    const mi = need(M.head, ['Awal pelaporan', 'Akhir pelaporan', 'Nama kampanye', 'Penayangan kampanye', 'Jumlah yang dibelanjakan (IDR)', 'Hasil', 'Impresi'], 'Meta Ads');
+    const si = need(S.head, ['ID Pemesanan', 'Status Pesanan', 'Waktu Pemesanan', 'Tag_link1', 'Komisi Bersih Affiliate (Rp)', 'Nilai Pembelian(Rp)', 'Jumlah'], 'Shopee Affiliate');
+    const warn = [];
+    const hk = new Map(), info = new Map(), ht = new Map();
+    const key = (t, k) => t + '|' + k;
+    const getHK = (t, k) => { let o = hk.get(key(t, k)); if (!o) { o = {tanggal: t, kampanye: k, spend_meta: 0, klik: 0, impresi: 0, komisi: 0, komisi_selesai: 0, order: 0, gmv: 0, _o: new Set()}; hk.set(key(t, k), o); } return o; };
+    const getHT = (t) => { let o = ht.get(t); if (!o) { o = {tanggal: t, spend_meta: 0, klik: 0, komisi: 0, komisi_selesai: 0, gmv: 0, pesanan: 0, produk_terjual: 0, pesanan_tanpa_komisi: 0, _o: new Map()}; ht.set(t, o); } return o; };
+    let multiDay = 0;
+    for (const r of M.rows) {
+      const t = (r[mi['Awal pelaporan']] || '').slice(0, 10), k = tag(r[mi['Nama kampanye']]);
+      if (!t || !k) continue;
+      if ((r[mi['Akhir pelaporan']] || '').slice(0, 10) !== t) multiDay++;
+      const sp = num(r[mi['Jumlah yang dibelanjakan (IDR)']]), kl = num(r[mi['Hasil']]), im = num(r[mi['Impresi']]);
+      const o = getHK(t, k); o.spend_meta += sp; o.klik += kl; o.impresi += im;
+      const h = getHT(t); h.spend_meta += sp; h.klik += kl;
+      const aktif = (r[mi['Penayangan kampanye']] || '').trim() === 'active';
+      info.set(k, info.get(k) === 'Aktif' || aktif ? 'Aktif' : 'Nonaktif');
+    }
+    if (multiDay) warn.push(multiDay + ' baris Meta mencakup lebih dari 1 hari. Export ulang dengan rincian per Hari agar filter tanggal akurat.');
+    for (const r of S.rows) {
+      const t = (r[si['Waktu Pemesanan']] || '').slice(0, 10), k = tag(r[si['Tag_link1']]), id = r[si['ID Pemesanan']];
+      if (!t || !id) continue;
+      const st = (r[si['Status Pesanan']] || '').trim(), km = num(r[si['Komisi Bersih Affiliate (Rp)']]), gmv = num(r[si['Nilai Pembelian(Rp)']]), qty = num(r[si['Jumlah']]);
+      const o = getHK(t, k || '(tanpa tag)');
+      o.komisi += km; o.gmv += gmv; if (st === 'Selesai') o.komisi_selesai += km; if (st !== 'Dibatalkan') o._o.add(id);
+      const h = getHT(t);
+      h.komisi += km; h.gmv += gmv; h.produk_terjual += qty; if (st === 'Selesai') h.komisi_selesai += km;
+      h._o.set(id, (h._o.get(id) || 0) + km);
+    }
+    const harian_kampanye = [...hk.values()].map((o) => { o.order = o._o.size; delete o._o; return o; })
+      .filter((o) => o.spend_meta > 0 || o.komisi > 0 || o.order > 0);
+    const harian_total = [...ht.values()].map((o) => { o.pesanan = o._o.size; o.pesanan_tanpa_komisi = [...o._o.values()].filter((v) => v === 0).length; delete o._o; return o; })
+      .sort((a, b) => a.tanggal < b.tanggal ? -1 : 1);
+    const info_kampanye = [...info.entries()].map(([kampanye, status]) => ({kampanye, status}));
+    if (!harian_total.length) throw new Error('Tidak ada baris bertanggal di kedua file.');
+    return {harian_kampanye, harian_total, info_kampanye, warn, nMeta: M.rows.length, nShopee: S.rows.length};
+  }
+  window.MA_build = build;
+})();
+
+</script>
+
+<script>
+const PPN = 0.05;
+window.MA = {
+  rp: (v) => (v == null || isNaN(v)) ? '—' : (v < 0 ? '−Rp ' : 'Rp ') + Math.abs(Math.round(v)).toLocaleString('id-ID'),
+  x: (v) => (v == null || isNaN(v)) ? '—' : v.toLocaleString('id-ID', {maximumFractionDigits: 2}) + '×',
+  n: (v) => (v == null || isNaN(v)) ? '—' : Math.round(v).toLocaleString('id-ID'),
+  r2: (v) => (v == null || isNaN(v)) ? '—' : v.toLocaleString('id-ID', {maximumFractionDigits: 2}),
+  pct: (v) => (v == null || isNaN(v)) ? '—' : (v * 100).toLocaleString('id-ID', {maximumFractionDigits: 1}) + '%',
+  tgl: (s) => d3.utcFormat('%-d %b %Y')(new Date(s + 'T00:00:00Z')),
+  chip: (k) => ({'Scale +20–30%':'ok','Pertahankan':'ok','Nyalakan lagi?':'ok','Waspada turun':'warn','Ganti kreatif':'warn','Tunggu data':'warn','Matikan':'bad','Cek: belum tayang':'mut','Organik':'mut','Sudah tepat mati':'mut','Arsip':'mut'})[k] || 'mut',
+  seg: 'aktif', q: '', PPN: PPN, up: null, upMsg: '', upCls: ''
+};
+// Data hanya berasal dari 2 file yang di-upload; tanpa upload, dashboard kosong
+MA.src = (name) => MA.up ? {status: 'ok', data: MA.up[name]} : {status: 'empty', data: []};
+MA.days = () => { const d = MA.src('harian_total'); return d.status === 'ok' && d.data ? d.data.map((r) => r.tanggal).sort() : []; };
+MA.range = () => {
+  const p = dash.params(), days = MA.days(), lo = days[0] || '', hi = days[days.length - 1] || '';
+  let s = p.start || lo, e = p.end || hi;
+  if (lo && (s < lo || s > hi)) s = lo; if (hi && (e > hi || e < lo)) e = hi;
+  return [s, e];
+};
+// Perhitungan dari file upload, dihitung ulang tiap kali file atau filter tanggal berubah
+MA.defs = {}; MA.cache = {};
+MA.def = (id, o) => { MA.defs[id] = o; };
+MA.get = (id) => {
+  if (!MA.up || !MA.defs[id]) return {status: 'empty', data: []};
+  const key = id + '|' + JSON.stringify(dash.params());
+  if (!(key in MA.cache)) { const o = MA.defs[id]; MA.cache[key] = o.fn(...(o.inputs || []).map((i) => MA.get(i).data)); }
+  return {status: 'ok', data: MA.cache[key]};
+};
+
+MA.def('periode', {
+  inputs: [],
+  fn: () => {
+    if (!MA.up) return [];
+    const harian = MA.up.harian_total, perKampanye = MA.up.harian_kampanye;
+    const [start, end] = MA.range();
+    const days = harian.map((r) => r.tanggal).sort();
+    const cur = days.filter((t) => t >= start && t <= end);
+    const prev = days.filter((t) => t < start).slice(-cur.length);
+    const agg = (ds) => {
+      const set = new Set(ds), h = harian.filter((r) => set.has(r.tanggal));
+      const s = (f) => h.reduce((a, r) => a + (+r[f] || 0), 0);
+      const biaya = s('spend_meta') * (1 + PPN), komisi = s('komisi'), pesanan = s('pesanan');
+      const pk = perKampanye.filter((r) => set.has(r.tanggal));
+      const paid = new Set(pk.filter((r) => r.spend_meta > 0).map((r) => r.kampanye));
+      const komisi_tag_iklan = pk.filter((r) => paid.has(r.kampanye)).reduce((a, r) => a + r.komisi, 0);
+      return {biaya, komisi, profit: komisi - biaya, roas: biaya ? komisi / biaya : null, roi: biaya ? (komisi - biaya) / biaya : null,
+        komisi_selesai: s('komisi_selesai'), komisi_tertunda: komisi - s('komisi_selesai'), gmv: s('gmv'), pesanan,
+        produk_terjual: s('produk_terjual'), klik: s('klik'), zero_komisi: pesanan ? s('pesanan_tanpa_komisi') / pesanan : null,
+        komisi_tag_iklan, komisi_organik: komisi - komisi_tag_iklan};
+    };
+    const c = agg(cur), ok = cur.length > 0 && prev.length === cur.length, pv = ok ? agg(prev) : null;
+    const chg = (f) => (pv && pv[f]) ? (c[f] - pv[f]) / Math.abs(pv[f]) : null;
+    return [{...c, hari: cur.length, prev_start: ok ? prev[0] : null, prev_end: ok ? prev[prev.length - 1] : null,
+      chg_biaya: chg('biaya'), chg_komisi: chg('komisi'), chg_profit: chg('profit'), chg_roas: chg('roas'), chg_gmv: chg('gmv')}];
+  }
+});
+
+MA.def('kampanye_periode', {
+  inputs: [],
+  fn: () => {
+    if (!MA.up) return [];
+    const perKampanye = MA.up.harian_kampanye, info = MA.up.info_kampanye;
+    const [start, end] = MA.range();
+    const days = [...new Set(perKampanye.map((r) => r.tanggal))].sort().filter((t) => t >= start && t <= end);
+    const last3 = new Set(days.slice(-3));
+    const st = new Map(info.map((r) => [r.kampanye, r.status]));
+    const g = new Map();
+    for (const r of perKampanye) {
+      if (r.tanggal < start || r.tanggal > end) continue;
+      const o = g.get(r.kampanye) || {kampanye: r.kampanye, spend_meta: 0, klik: 0, komisi: 0, order: 0, gmv: 0, s3: 0, k3: 0};
+      o.spend_meta += r.spend_meta; o.klik += r.klik; o.komisi += r.komisi; o.order += r.order; o.gmv += r.gmv || 0;
+      if (last3.has(r.tanggal)) { o.s3 += r.spend_meta; o.k3 += r.komisi; }
+      g.set(r.kampanye, o);
+    }
+    for (const r of info) if (r.status === 'Aktif' && !g.has(r.kampanye)) g.set(r.kampanye, {kampanye: r.kampanye, spend_meta: 0, klik: 0, komisi: 0, order: 0, gmv: 0, s3: 0, k3: 0});
+    const fx = (v) => v.toLocaleString('id-ID', {maximumFractionDigits: 1});
+    return [...g.values()].map((o) => {
+      const biaya = o.spend_meta * (1 + PPN), s3 = o.s3 * (1 + PPN);
+      const roas = biaya > 0 ? o.komisi / biaya : null, roas_3h = s3 > 0 ? o.k3 / s3 : null;
+      const status = st.get(o.kampanye) || 'Tidak ada di akun iklan';
+      const hasil = biaya <= 0 ? 'Tanpa iklan' : roas >= 1.5 ? 'Cuan' : roas >= 1 ? 'Tipis' : 'Boncos';
+      let k, a;
+      if (status === 'Aktif' && biaya <= 0) [k, a] = ['Cek: belum tayang', 'Status aktif tapi belum ada belanja di periode ini.'];
+      else if (biaya <= 0) [k, a] = ['Organik', 'Ada komisi tapi tidak ada belanja iklan di periode ini.'];
+      else if (status === 'Aktif') {
+        if (biaya < 60000) [k, a] = ['Tunggu data', 'Biaya baru Rp' + Math.round(biaya).toLocaleString('id-ID') + ', belum cukup untuk menilai.'];
+        else if (roas < 1) [k, a] = ['Matikan', 'Komisi baru ' + Math.round(roas * 100) + '% dari biaya iklan.'];
+        else if (s3 >= 30000 && roas_3h < 1) [k, a] = ['Waspada turun', 'ROAS periode ' + fx(roas) + '× tapi 3 hari terakhir hanya ' + fx(roas_3h) + '×.'];
+        else if (roas >= 3 && (roas_3h == null || roas_3h >= 2)) [k, a] = ['Scale +20–30%', 'ROAS ' + fx(roas) + '× dan 3 hari terakhir ' + (roas_3h == null ? '—' : fx(roas_3h)) + '×.'];
+        else if (roas >= 3) [k, a] = ['Waspada turun', 'ROAS periode ' + fx(roas) + '× tapi 3 hari terakhir ' + fx(roas_3h) + '×.'];
+        else if (roas >= 1.5) [k, a] = ['Pertahankan', 'Untung, ROAS ' + fx(roas) + '×. Jaga budget, uji kreatif baru.'];
+        else [k, a] = ['Ganti kreatif', 'Balik modal tipis (ROAS ' + fx(roas) + '×). Coba hook/video baru.'];
+      } else if (roas >= 1.5) [k, a] = ['Nyalakan lagi?', 'Saat jalan ROAS ' + fx(roas) + '× (cuan); uji ulang dengan budget kecil.' + (biaya < 30000 ? ' Catatan: biaya baru Rp' + Math.round(biaya).toLocaleString('id-ID') + ', datanya masih sedikit.' : '')];
+      else if (roas < 1) [k, a] = ['Sudah tepat mati', 'Saat jalan ROAS ' + fx(roas) + '× (rugi).'];
+      else [k, a] = ['Arsip', 'Saat jalan ROAS ' + fx(roas) + '× (tipis).'];
+      return {kampanye: o.kampanye, status, biaya: Math.round(biaya), komisi: o.komisi, profit: Math.round(o.komisi - biaya),
+        roas, roas_3h, order: o.order, klik: o.klik, gmv: o.gmv, hasil, keputusan: k, alasan: a};
+    });
+  }
+});
+
+MA.def('aksi', {
+  inputs: ['kampanye_periode'],
+  fn: (kampanye) => {
+    const a = (kampanye || []).filter((r) => r.status === 'Aktif'), n = (...k) => a.filter((r) => k.includes(r.keputusan)).length;
+    return [{n_scale: n('Scale +20–30%'), n_pertahankan: n('Pertahankan'), n_waspada: n('Waspada turun', 'Ganti kreatif'),
+      n_matikan: n('Matikan'), n_tunggu: n('Tunggu data'), n_belum: n('Cek: belum tayang')}];
+  }
+});
+
+// Filter tanggal: tombol preset, input tanggal, dan sinkronisasi tampilan
+window.setRange = (s, e) => { if (s > e) [s, e] = [e, s]; dash.setParams({start: s, end: e}); };
+MA.preset = (p) => {
+  const d = MA.days(); if (!d.length) return null;
+  if (p === 'all') return [d[0], d[d.length - 1]];
+  const [k, n] = p.split(':');
+  return k === 'last' ? [d[Math.max(0, d.length - +n)], d[d.length - 1]] : [d[0], d[Math.min(d.length, +n) - 1]];
+};
+document.querySelectorAll('.ma .bar .btn[data-preset]').forEach((b) => b.addEventListener('click', () => { const r = MA.preset(b.dataset.preset); if (r) setRange(r[0], r[1]); }));
+const fs = document.getElementById('f-start'), fe = document.getElementById('f-end');
+[fs, fe].forEach((el) => {
+  if (!el) return;
+  el.addEventListener('change', () => { if (fs.value && fe.value && fs.validity.valid && fe.validity.valid) setRange(fs.value, fe.value); });
+  el.addEventListener('blur', () => { const [s, e] = MA.range(); fs.value = s; fe.value = e; });
+});
+document.querySelectorAll('.ma .seg').forEach((b) => b.addEventListener('click', () => { MA.seg = b.dataset.seg; dash.draw('tbKampanye'); dash.draw('tbEmpty'); syncSeg(); }));
+const cari = document.getElementById('cari');
+if (cari) cari.addEventListener('input', () => { MA.q = cari.value.trim().toLowerCase(); dash.draw('tbKampanye'); dash.draw('tbEmpty'); });
+function syncSeg() { document.querySelectorAll('.ma .seg').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seg === MA.seg))); }
+syncSeg();
+dash.onData(() => {
+  const [s, e] = MA.range();
+  if (fs && document.activeElement !== fs) fs.value = s;
+  if (fe && document.activeElement !== fe) fe.value = e;
+  document.querySelectorAll('.ma .bar .btn[data-preset]').forEach((b) => { const r = MA.preset(b.dataset.preset); b.setAttribute('aria-pressed', String(!!r && r[0] === s && r[1] === e)); });
+});
+dash.draw('fDate', (el) => { const d = MA.days(); if (d.length) { el.min = d[0]; el.max = d[d.length - 1]; } const [s, e] = MA.range(); if (document.activeElement !== el) el.value = el.id === 'f-start' ? s : e; });
+
+// Tab Dashboard / Upload
+function bukaTab(t) {
+  document.querySelectorAll('.ma .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  document.querySelectorAll('.ma .pane').forEach((p) => { p.hidden = p.id !== t; });
+  dash.setLink(t);
+}
+document.querySelectorAll('.ma .tab').forEach((b) => b.addEventListener('click', () => bukaTab(b.dataset.tab)));
+function syncKosong() {
+  const ada = !!MA.up;
+  document.querySelectorAll('.ma #dashboard > *').forEach((el) => { el.hidden = el.id === 'kosong' ? ada : !ada; });
+}
+syncKosong();
+bukaTab('upload');
+const keUpload = document.getElementById('ke-upload');
+if (keUpload) keUpload.addEventListener('click', () => bukaTab('upload'));
+
+// Upload 2 file
+const upGo = document.getElementById('up-go'), upReset = document.getElementById('up-reset');
+const setMsg = (m, c) => { MA.upMsg = m; MA.upCls = c || ''; dash.draw('upStatus'); };
+if (upGo) upGo.addEventListener('click', async () => {
+  const fm = document.getElementById('up-meta').files[0], fsh = document.getElementById('up-shopee').files[0];
+  if (!fm || !fsh) { setMsg('Pilih kedua file dulu: laporan Meta Ads dan laporan komisi Shopee.', 'err'); return; }
+  upGo.disabled = true; setMsg('Memproses ' + fm.name + ' dan ' + fsh.name + '…');
+  try {
+    const [tm, ts] = await Promise.all([fm.text(), fsh.text()]);
+    const r = window.MA_build(tm, ts);
+    MA.siapkan(r, [fm.name, fsh.name]);
+    const d = r.harian_total.map((x) => x.tanggal);
+    setMsg('Berhasil: ' + r.nMeta.toLocaleString('id-ID') + ' baris Meta dan ' + r.nShopee.toLocaleString('id-ID') + ' baris Shopee, periode ' + MA.tgl(d[0]) + ' – ' + MA.tgl(d[d.length - 1]) + '.' + (r.warn.length ? '\nPerhatian: ' + r.warn.join(' ') : '') + (MA.up.sync.issues.length ? '\n⚠ ' + MA.up.sync.issues.length + ' tag Shopee tidak sinkron dengan Meta. Lihat notifikasi di atas Dashboard.' : '\n✓ Semua tag Shopee cocok dengan nama kampanye Meta.'), r.warn.length || MA.up.sync.issues.length ? '' : 'ok');
+    dash.setParams({start: '', end: '', up: Date.now()});
+    syncKosong();
+    bukaTab('dashboard');
+  } catch (err) {
+    setMsg('Gagal memproses: ' + (err && err.message ? err.message : err), 'err');
+  } finally { upGo.disabled = false; }
+});
+if (upReset) upReset.addEventListener('click', () => {
+  MA.up = null; MA.cache = {}; MA.openMain = null; MA.openNew = null;
+  document.querySelectorAll('.ma #upload input[type=file]').forEach((el) => { el.value = ''; });
+  setMsg('Data sudah direset. Upload lagi laporan Meta Ads dan laporan komisi Shopee.', 'ok');
+  dash.setParams({start: '', end: '', up: Date.now()});
+  syncKosong();
+  bukaTab('upload');
+});
+
+// Cek sinkron tag Meta vs Shopee (Tag_link1) + saran pencocokan
+MA.norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+MA.dice = (a, b) => {
+  if (a === b) return 1; if (a.length < 2 || b.length < 2) return 0;
+  const m = new Map(); for (let i = 0; i < a.length - 1; i++) { const g = a.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); }
+  let n = 0; for (let i = 0; i < b.length - 1; i++) { const g = b.slice(i, i + 2), c = m.get(g) || 0; if (c > 0) { m.set(g, c - 1); n++; } }
+  return 2 * n / (a.length + b.length - 2);
+};
+MA.remap = (rows, map) => {
+  const g = new Map();
+  for (const r0 of rows) {
+    const k = map[r0.kampanye] || r0.kampanye, key = r0.tanggal + '|' + k, o = g.get(key);
+    if (!o) g.set(key, {...r0, kampanye: k});
+    else for (const f of ['spend_meta', 'klik', 'impresi', 'komisi', 'komisi_selesai', 'order', 'gmv']) o[f] = (o[f] || 0) + (r0[f] || 0);
+  }
+  return [...g.values()];
+};
+MA.cekSinkron = () => {
+  const up = MA.up, meta = new Set(up.info_kampanye.map((r) => r.kampanye)), metaList = [...meta];
+  const agg = new Map();
+  for (const r of up.harian_kampanye) { const o = agg.get(r.kampanye) || {spend: 0, komisi: 0, order: 0, gmv: 0}; o.spend += r.spend_meta; o.komisi += r.komisi; o.order += r.order; o.gmv += r.gmv; agg.set(r.kampanye, o); }
+  const issues = [...agg.entries()].filter(([k, o]) => !meta.has(k) && k !== '(tanpa tag)' && (o.komisi > 0 || o.order > 0 || o.gmv > 0)).map(([k, o]) => {
+    const nk = MA.norm(k), num = (nk.match(/^aug(\d+)/) || [])[1];
+    let best = null, bs = 0;
+    for (const m of metaList) {
+      const nm = MA.norm(m), mn = (nm.match(/^aug(\d+)/) || [])[1];
+      let s = MA.dice(nk, nm); if (num && mn === num) s = 0.9 + s * 0.1;
+      if (s > bs) { bs = s; best = m; }
+    }
+    return {tag: k, komisi: o.komisi, order: o.order, saran: bs >= 0.55 ? best : null};
+  }).sort((a, b) => b.komisi - a.komisi);
+  const noSales = metaList.filter((k) => { const o = agg.get(k); return o && o.spend > 0 && !o.komisi && !o.order && !o.gmv; }).filter((m) => !issues.some((i) => i.saran === m));
+  up.sync = {issues, noSales, tanpa: agg.get('(tanpa tag)')};
+};
+MA.siapkan = (r, names) => {
+  const meta = new Set(r.info_kampanye.map((x) => x.kampanye)), byNorm = new Map([...meta].map((m) => [MA.norm(m), m]));
+  const auto = {};
+  for (const x of r.harian_kampanye) if (!meta.has(x.kampanye) && byNorm.has(MA.norm(x.kampanye))) auto[x.kampanye] = byNorm.get(MA.norm(x.kampanye));
+  MA.up = {...r, names, base: r.harian_kampanye, map: {...auto}, manual: {}, auto: Object.keys(auto).length, ignored: new Set()};
+  MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map);
+  MA.cekSinkron(); MA.cache = {};
+  return MA.up;
+};
+MA.sinkron = (pairs, undo) => {
+  for (const [s, m] of pairs) { if (undo) { delete MA.up.map[s]; delete MA.up.manual[s]; } else { MA.up.map[s] = m; MA.up.manual[s] = m; } }
+  MA.up.harian_kampanye = MA.remap(MA.up.base, MA.up.map);
+  MA.cekSinkron(); MA.cache = {};
+  dash.setParams({up: Date.now()});
+};
+dash.draw('syncNotif', (el) => {
+  el.replaceChildren();
+  if (!MA.up || !MA.up.sync) return;
+  const S = MA.up.sync, iss = S.issues.filter((i) => !MA.up.ignored.has(i.tag)), sel = d3.select(el);
+  if (iss.length) {
+    const box = sel.append('div').attr('class', 'nt warn');
+    const h = box.append('div').attr('class', 'nth');
+    h.append('b').text('⚠ ' + iss.length + ' tag Shopee tidak sinkron dengan Meta Ads');
+    h.append('span').attr('class', 'muted').text(' Komisinya belum masuk ke kampanye mana pun. Cocokkan dengan nama kampanye Meta di bawah.');
+    const withS = iss.filter((i) => i.saran);
+    if (withS.length > 1) h.append('button').attr('class', 'nbtn go').text('Sinkronkan semua saran (' + withS.length + ')').on('click', () => MA.sinkron(withS.map((i) => [i.tag, i.saran])));
+    const ul = box.append('ul');
+    iss.forEach((i) => {
+      const li = ul.append('li');
+      li.append('span').attr('class', 'lab').text('Shopee');
+      li.append('code').text(i.tag);
+      li.append('span').attr('class', 'muted').text(MA.rp(i.komisi) + ' · ' + MA.n(i.order) + ' order');
+      if (i.saran) {
+        li.append('span').attr('class', 'arrow').text('→ saran Meta');
+        li.append('code').attr('class', 'sug').text(i.saran);
+        li.append('button').attr('class', 'nbtn go').text('✓ Sinkronkan').on('click', () => MA.sinkron([[i.tag, i.saran]]));
+      } else li.append('span').attr('class', 'muted').text('→ tidak ada nama kampanye Meta yang mirip');
+      li.append('button').attr('class', 'nbtn').text('Abaikan').on('click', () => { MA.up.ignored.add(i.tag); dash.draw('syncNotif'); });
+    });
+  }
+  const man = Object.entries(MA.up.manual);
+  if (man.length) {
+    const box = sel.append('div').attr('class', 'nt ok');
+    box.append('div').attr('class', 'nth').append('b').text('✓ ' + man.length + ' tag sudah Anda sinkronkan (berlaku sampai data di-reset)');
+    const ul = box.append('ul');
+    man.forEach(([s, m]) => {
+      const li = ul.append('li');
+      li.append('code').text(s); li.append('span').attr('class', 'arrow').text('→'); li.append('code').attr('class', 'sug').text(m);
+      li.append('button').attr('class', 'nbtn').text('Batalkan').on('click', () => MA.sinkron([[s, m]], true));
+    });
+  }
+  if (MA.up.auto) sel.append('div').attr('class', 'nt ok').text('✓ ' + MA.up.auto + ' tag otomatis disamakan karena hanya beda huruf besar/kecil, spasi, atau tanda baca.');
+  if (S.tanpa && S.tanpa.order) sel.append('div').attr('class', 'nt muted').text('ℹ ' + MA.n(S.tanpa.order) + ' pesanan Shopee tanpa Tag_link1 (komisi ' + MA.rp(S.tanpa.komisi) + ') tidak bisa dihubungkan ke kampanye.');
+  if (S.noSales.length) {
+    const d = sel.append('details').attr('class', 'nt muted');
+    d.append('summary').text('ℹ ' + S.noSales.length + ' kampanye Meta berbayar tanpa satu pun data di Shopee. Biasanya karena memang belum ada penjualan; cek kalau ada yang seharusnya laku (bisa jadi Tag_link1-nya beda).');
+    d.append('div').attr('class', 'ntl').text(S.noSales.join(' · '));
+  }
+});
+
+dash.draw('upStatus', (el) => { el.textContent = MA.upMsg; el.className = 'upstatus ' + MA.upCls; });
+dash.draw('srcBanner', (el) => {
+  const d = MA.days();
+  const per = d.length ? MA.tgl(d[0]) + ' – ' + MA.tgl(d[d.length - 1]) : '—';
+  el.classList.toggle('up', !!MA.up);
+  el.textContent = MA.up ? 'Data dari: ' + MA.up.names.join(' + ') + ' · ' + per + '. Tekan Reset data untuk mengosongkan dan upload ulang.' : 'Belum ada data.';
+});
+dash.draw('rangeLabel', (el) => { const [s, e] = MA.range(); el.textContent = s ? (s === e ? MA.tgl(s) : MA.tgl(s) + ' – ' + MA.tgl(e)) : '—'; });
+dash.draw('prevLabel', (el) => {
+  const d = MA.get('periode'); const r = d.status === 'ok' && d.data && d.data[0];
+  el.textContent = r && r.prev_start ? (r.prev_start === r.prev_end ? MA.tgl(r.prev_start) : MA.tgl(r.prev_start) + ' – ' + MA.tgl(r.prev_end)) : 'tidak ada data periode sebelumnya';
+});
+
+const FMT = {rp: MA.rp, x: MA.x, r2: MA.r2, n: MA.n, pct: MA.pct};
+dash.draw('v', (el) => {
+  const d = MA.get(el.dataset.src);
+  if (d.status !== 'ok' || !d.data || !d.data[0]) { el.textContent = '—'; return; }
+  const v = d.data[0][el.dataset.field];
+  el.textContent = (FMT[el.dataset.fmt] || MA.n)(v);
+  if (el.dataset.good != null) { el.classList.toggle('good', v >= +el.dataset.good); el.classList.toggle('bad', v < +el.dataset.good); }
+});
+dash.draw('chg', (el) => {
+  const d = MA.get('periode'); const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][el.dataset.field] : null;
+  el.classList.remove('good', 'bad');
+  if (v == null || isNaN(v)) { el.textContent = '—'; return; }
+  el.textContent = (v >= 0 ? '▲ ' : '▼ ') + Math.abs(v * 100).toLocaleString('id-ID', {maximumFractionDigits: 1}) + '%';
+  if (el.dataset.dir === '1') el.classList.add(v >= 0 ? 'good' : 'bad');
+});
+dash.draw('mixBar', (el) => {
+  const d = MA.get('periode'); const r = d.status === 'ok' && d.data && d.data[0];
+  el.replaceChildren();
+  if (!r || !r.komisi) return;
+  [[r.komisi_tag_iklan, dash.colors[0]], [r.komisi_organik, dash.colors[2]]].forEach(([v, c]) => {
+    const s = document.createElement('span'); s.style.width = (Math.max(0, v) / r.komisi * 100) + '%'; s.style.background = c; el.appendChild(s);
+  });
+});
+dash.draw('dotA', (el) => { el.style.background = dash.colors[0]; });
+dash.draw('dotB', (el) => { el.style.background = dash.colors[2]; });
+
+// Daftar kampanye
+const SEG = {
+  semua: (r) => r.biaya > 0 || r.komisi > 0 || r.order > 0,
+  aktif: (r) => r.status === 'Aktif',
+  nyala: (r) => r.keputusan === 'Nyalakan lagi?',
+  organik: (r) => r.keputusan === 'Organik'
+};
+const URUT = {'Matikan':0,'Waspada turun':1,'Ganti kreatif':2,'Scale +20–30%':3,'Pertahankan':4,'Tunggu data':5,'Nyalakan lagi?':6,'Cek: belum tayang':7};
+MA.rowsTabel = () => {
+  const d = MA.get('kampanye_periode'); if (d.status !== 'ok' || !d.data) return null;
+  let r = d.data.filter(SEG[MA.seg] || SEG.aktif);
+  if (MA.q) r = r.filter((x) => x.kampanye.toLowerCase().includes(MA.q));
+  const by = MA.seg === 'semua' ? (a, b) => (b.biaya - a.biaya) || (b.komisi - a.komisi) : MA.seg === 'organik' ? (a, b) => b.komisi - a.komisi :
+    (a, b) => ((URUT[a.keputusan] ?? 9) - (URUT[b.keputusan] ?? 9)) || (b.biaya - a.biaya);
+  const k = MA.sortKey;
+  const cmp = k ? (a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? String(x).localeCompare(String(y)) : x - y) * MA.sortDir; } : by;
+  return r.slice().sort(cmp).slice(0, 500);
+};
+// Tingkat hasil: warna + simbol, supaya tetap terbaca tanpa mengandalkan warna saja
+MA.tier = (roas) => roas == null ? 'org' : roas >= 1.5 ? 'cuan' : roas >= 1 ? 'tipis' : 'boncos';
+MA.TIER = {cuan: '▲ CUAN', tipis: '■ TIPIS', boncos: '▼ BONCOS', org: '● ORGANIK'};
+MA.pct0 = (v) => (v == null || isNaN(v)) ? '—' : (v * 100).toLocaleString('id-ID', {maximumFractionDigits: 1}) + '%';
+dash.draw('tbKampanye', (tb) => {
+  const rows = MA.rowsTabel(); if (!rows) { tb.replaceChildren(); return; }
+  tb.querySelectorAll('tr.detail-row').forEach((x) => x.remove());
+  const T = (r) => MA.tier(r.roas);
+  const cols = [
+    {f: 'kampanye', kind: 'name'},
+    {f: 'hasil', kind: 'tier'},
+    {f: 'biaya', fmt: MA.rp, cls: 'n'},
+    {f: 'komisi', fmt: MA.rp, cls: 'n'},
+    {f: 'profit', fmt: (v, r) => r.biaya > 0 ? (v >= 0 ? '+' : '') + MA.rp(v) : MA.rp(v), cls: 'n strong', tint: T},
+    {f: 'roas', kind: 'pill', tierOf: T},
+    {f: 'klik', fmt: MA.n, cls: 'n'},
+    {f: 'order', fmt: MA.n, cls: 'n'},
+    {f: 'gmv', fmt: MA.rp, cls: 'n'},
+    {f: 'keputusan', kind: 'chip'},
+    {f: 'alasan', cls: 'why'}
+  ];
+  const tr = d3.select(tb).selectAll('tr').data(rows, (r) => r.kampanye).join('tr')
+    .attr('data-key', (r) => encodeURIComponent(r.kampanye)).attr('class', (r) => 'row-' + T(r) + ' clickable')
+    .attr('title', 'Klik untuk lihat rincian harian')
+    .classed('is-open', (r) => MA.openMain === r.kampanye)
+    .on('click', (ev, r) => { MA.openMain = MA.openMain === r.kampanye ? null : r.kampanye; MA.scrollTo = MA.openMain; dash.draw('tbKampanye'); });
+  tr.order();
+  tr.selectAll('td').data((r) => cols.map((c) => ({r, c}))).join('td').each(function (d) {
+    const td = d3.select(this), v = d.r[d.c.f], c = d.c;
+    td.selectAll('*').remove(); td.text('');
+    let cls = c.cls || '';
+    if (c.kind === 'name') {
+      cls = 'nm';
+      const n1 = td.append('div').attr('class', 'nm1');
+      n1.append('span').attr('class', 'chev').text(MA.openMain === v ? '▾' : '▸');
+      n1.append('span').text(v);
+      td.append('div').attr('class', 'nm2').text(d.r.status + (MA.openMain === v ? ' · rincian terbuka' : ' · klik untuk rincian'));
+    } else if (c.kind === 'tier') {
+      const t = T(d.r); td.append('span').attr('class', 'tier t-' + t).text(MA.TIER[t]);
+    } else if (c.kind === 'pill') {
+      cls = 'n'; const t = c.tierOf(d.r);
+      if (v == null || t == null) td.text('—');
+      else td.append('span').attr('class', 'pill p-' + t).text(MA.x(v));
+    } else if (c.kind === 'chip') {
+      td.append('span').attr('class', 'chip ' + MA.chip(v)).text(v);
+    } else {
+      td.text(c.fmt ? c.fmt(v, d.r) : (v ?? '—'));
+    }
+    if (c.tint && d.r.biaya > 0) cls += ' bg-' + c.tint(d.r);
+    td.attr('class', cls);
+  });
+  if (MA.openMain) {
+    const at = tr.filter((r) => r.kampanye === MA.openMain).node();
+    if (at) { const [s, e] = MA.range(); MA.detailRow(tb, at, MA.openMain, s, e, () => { MA.openMain = null; dash.draw('tbKampanye'); }); }
+  }
+});
+
+// Rincian harian per tag: terbuka langsung di bawah baris yang diklik (klik lagi untuk menutup)
+MA.openMain = null; MA.openNew = null; MA.scrollTo = null;
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  if (MA.openMain) { MA.openMain = null; dash.draw('tbKampanye'); }
+  if (MA.openNew) { MA.openNew = null; dash.draw('tbNew'); }
+});
+MA.detailRow = (tbody, afterTr, k, s, e, onClose) => {
+  const ncol = tbody.closest('table').querySelectorAll('thead th').length;
+  const tr = document.createElement('tr'); tr.className = 'detail-row';
+  const td = document.createElement('td'); td.colSpan = ncol; tr.appendChild(td);
+  tbody.insertBefore(tr, afterTr.nextSibling);
+  const panel = d3.select(td).append('div').attr('class', 'dpanel');
+  MA.buildDetail(panel, k, s, e, onClose);
+  if (MA.scrollTo === k) { MA.scrollTo = null; panel.node().scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+};
+MA.buildDetail = (box, k, s, e, onClose) => {
+  const rows = MA.up.harian_kampanye.filter((r) => r.kampanye === k && r.tanggal >= s && r.tanggal <= e)
+    .sort((a, b) => a.tanggal < b.tanggal ? 1 : -1)
+    .map((r) => {
+      const ppn = r.spend_meta * MA.PPN, biaya = r.spend_meta + ppn, net = r.komisi - biaya;
+      return {...r, ppn, biaya, net, roas: biaya > 0 ? r.komisi / biaya : null,
+        cpc: r.klik > 0 ? r.spend_meta / r.klik : null, ctr: r.impresi > 0 ? r.klik / r.impresi : null};
+    });
+  const status = ((MA.up.info_kampanye.find((x) => x.kampanye === k)) || {}).status || 'Tidak ada di akun iklan';
+  const sum = (f) => rows.reduce((a, r) => a + (r[f] || 0), 0);
+  const tb = sum('biaya'), tk = sum('komisi'), tn = tk - tb, tr = tb > 0 ? tk / tb : null, tt = MA.tier(tr);
+  box.on('click', (ev) => ev.stopPropagation());
+  const hd = box.append('div').attr('class', 'mhead');
+  const ttl = hd.append('div');
+  const h = ttl.append('div').attr('class', 'mtitle'); h.append('span').text('Laporan Harian — '); h.append('span').attr('class', 'acc').text(k);
+  ttl.append('div').attr('class', 'sub').text(status + ' · ' + (s === e ? MA.tgl(s) : MA.tgl(s) + ' – ' + MA.tgl(e)));
+  hd.append('button').attr('class', 'mclose').attr('aria-label', 'Tutup rincian').text('Tutup ✕').on('click', onClose);
+  const sm = box.append('div').attr('class', 'msum');
+  const card = (lab, val, cls) => { const c = sm.append('div').attr('class', 'mcard ' + (cls || '')); c.append('div').attr('class', 'lab').text(lab); c.append('div').attr('class', 'val').text(val); };
+  card('Spend + PPN', MA.rp(tb)); card('Komisi', MA.rp(tk));
+  card('Net profit', (tn >= 0 && tb > 0 ? '+' : '') + MA.rp(tn), tb > 0 ? 'bg-' + tt : '');
+  const rc = sm.append('div').attr('class', 'mcard'); rc.append('div').attr('class', 'lab').text('ROAS');
+  rc.append('div').attr('class', 'val').append('span').attr('class', 'pill p-' + tt).text(tr == null ? '—' : MA.x(tr) + '  ' + MA.TIER[tt]);
+  const bd = box.append('div').attr('class', 'mbody');
+  if (!rows.length) bd.append('div').attr('class', 'empty').text('Tidak ada aktivitas tag ini di periode yang dipilih.');
+  else {
+    const t = bd.append('table').attr('class', 'mtable');
+    const cols = [['Tanggal', 'tanggal'], ['Spend', 'spend_meta'], ['PPN', 'ppn'], ['CPC', 'cpc'], ['CTR', 'ctr'], ['Klik Meta', 'klik'], ['Pesanan', 'order'], ['GMV', 'gmv'], ['Komisi', 'komisi'], ['Net profit', 'net'], ['ROAS', 'roas'], ['Hasil', 'hasil']];
+    t.append('thead').append('tr').selectAll('th').data(cols).join('th').attr('class', (c) => c[1] === 'tanggal' || c[1] === 'hasil' ? '' : 'n').text((c) => c[0]);
+    const trs = t.append('tbody').selectAll('tr').data(rows).join('tr').attr('class', (r) => 'row-' + (r.biaya > 0 ? MA.tier(r.roas) : 'org'));
+    trs.each(function (r) {
+      const row = d3.select(this), tier = r.biaya > 0 ? MA.tier(r.roas) : 'org';
+      const td = (txt, cls) => row.append('td').attr('class', cls || 'n').text(txt);
+      const D = new Date(r.tanggal + 'T00:00:00Z');
+      td(MA.HARI[D.getUTCDay()] + ', ' + d3.utcFormat('%d-%m-%Y')(D), 'dday');
+      td(MA.rp(r.spend_meta)); td(MA.rp(r.ppn)); td(r.cpc == null ? '—' : MA.rp(r.cpc)); td(MA.pct0(r.ctr));
+      td(MA.n(r.klik)); td(MA.n(r.order)); td(MA.rp(r.gmv)); td(MA.rp(r.komisi));
+      td((r.net >= 0 && r.biaya > 0 ? '+' : '') + MA.rp(r.net), 'n strong' + (r.biaya > 0 ? ' bg-' + tier : ''));
+      const c = row.append('td').attr('class', 'n');
+      if (r.roas == null) c.text('—'); else c.append('span').attr('class', 'pill p-' + tier).text(MA.x(r.roas));
+      row.append('td').append('span').attr('class', 'tier t-' + tier).text(MA.TIER[tier]);
+    });
+  }
+  box.append('div').attr('class', 'mfoot').text(rows.length + ' hari data · klik baris kampanye lagi, tombol Tutup, atau Esc untuk menutup');
+};
+
+// ADI INSTANT KILL - NEW: kampanye aktif yang D1-nya jatuh di periode terpilih, hasil test D1–D5
+MA.addDay = (t, n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+MA.diffDay = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000);
+MA.newTest = () => {
+  if (!MA.up) return [];
+  const days = MA.days(); if (!days.length) return [];
+  const first = days[0], lastData = days[days.length - 1];
+  const [start, last] = MA.range();
+  const st = new Map(MA.up.info_kampanye.map((r) => [r.kampanye, r.status]));
+  const by = new Map();
+  for (const r of MA.up.harian_kampanye) {
+    if (st.get(r.kampanye) !== 'Aktif') continue;
+    if (!by.has(r.kampanye)) by.set(r.kampanye, []);
+    by.get(r.kampanye).push(r);
+  }
+  const out = [];
+  for (const [k, rs] of by) {
+    const sd = rs.filter((r) => r.spend_meta > 0).map((r) => r.tanggal).sort();
+    if (!sd.length) continue;
+    const d1 = sd[0];
+    if (d1 < start || d1 > last || d1 === first) continue;
+    const umur = Math.min(5, MA.diffDay(d1, last) + 1);
+    const D = [0, 1, 2, 3, 4].map((i) => {
+      const t = MA.addDay(d1, i);
+      if (t > last) return {t, belum: true, luar: t <= lastData};
+      const r = rs.find((x) => x.tanggal === t) || {spend_meta: 0, klik: 0, komisi: 0, order: 0};
+      const biaya = r.spend_meta * (1 + MA.PPN);
+      return {t, spend: r.spend_meta, biaya, komisi: r.komisi, klik: r.klik, order: r.order,
+        roas: biaya > 0 ? r.komisi / biaya : null, cpc: r.klik > 0 ? r.spend_meta / r.klik : null};
+    });
+    const ada = D.filter((x) => !x.belum);
+    const biaya = ada.reduce((a, x) => a + x.biaya, 0), komisi = ada.reduce((a, x) => a + x.komisi, 0);
+    out.push({kampanye: k, d1, umur, D, biaya, komisi, roas: biaya > 0 ? komisi / biaya : null});
+  }
+  return out.sort((a, b) => (a.d1 < b.d1 ? 1 : a.d1 > b.d1 ? -1 : a.kampanye.localeCompare(b.kampanye)));
+};
+dash.draw('tbNew', (tb) => {
+  d3.select(tb).selectAll('*').remove();
+  const rows = MA.newTest();
+  rows.forEach((r) => {
+    const tr = d3.select(tb).append('tr').attr('class', 'clickable row-' + MA.tier(r.roas)).attr('title', 'Klik untuk lihat rincian harian')
+      .classed('is-open', MA.openNew === r.kampanye)
+      .on('click', () => { MA.openNew = MA.openNew === r.kampanye ? null : r.kampanye; MA.scrollTo = MA.openNew; dash.draw('tbNew'); });
+    const nm = tr.append('td').attr('class', 'nm');
+    const n1 = nm.append('div').attr('class', 'nm1');
+    n1.append('span').attr('class', 'chev').text(MA.openNew === r.kampanye ? '▾' : '▸');
+    n1.append('span').text(r.kampanye);
+    nm.append('div').attr('class', 'nm2').text('D1: ' + MA.tgl(r.d1) + (r.umur >= 5 ? ' · test selesai' : ' · hari ke-' + r.umur));
+    r.D.forEach((x, i) => {
+      const td = tr.append('td').attr('class', 'dcell');
+      td.append('div').attr('class', 'dtgl').text(d3.utcFormat('%-d %b')(new Date(x.t + 'T00:00:00Z')));
+      if (x.belum) { td.classed('future', true); td.append('div').attr('class', 'dmut').text(x.luar ? 'di luar periode' : 'belum'); return; }
+      if (x.roas == null) { td.append('div').attr('class', 'dmut').text(x.komisi > 0 ? 'komisi ' + MA.rp(x.komisi) : 'tidak ada spend'); return; }
+      const t = MA.tier(x.roas);
+      td.classed('bg-' + t, true);
+      const p = td.append('div');
+      p.append('span').attr('class', 'pill p-' + t).text(MA.x(x.roas));
+      const prev = i > 0 ? r.D[i - 1] : null;
+      if (prev && !prev.belum && prev.roas != null) p.append('span').attr('class', 'trend').text(x.roas > prev.roas ? ' ▲' : x.roas < prev.roas ? ' ▼' : ' =');
+      td.append('div').attr('class', 'dcpc').text('CPC ' + (x.cpc == null ? '—' : MA.rp(x.cpc)));
+      td.attr('title', MA.tgl(x.t) + '\nSpend + PPN ' + MA.rp(x.biaya) + '\nKomisi ' + MA.rp(x.komisi) + '\nKlik ' + MA.n(x.klik) + ' · Order ' + MA.n(x.order));
+    });
+    const net = r.komisi - r.biaya;
+    tr.append('td').attr('class', 'n netc ' + (r.biaya > 0 ? 'bg-' + MA.tier(r.roas) : ''))
+      .attr('title', 'Spend + PPN ' + MA.rp(r.biaya) + '\nKomisi ' + MA.rp(r.komisi))
+      .text((net >= 0 && r.biaya > 0 ? '+' : '') + MA.rp(net));
+    const tc = tr.append('td').attr('class', 'c');
+    if (r.roas == null) tc.text('—'); else tc.append('span').attr('class', 'pill p-' + MA.tier(r.roas)).text(MA.x(r.roas));
+    if (MA.openNew === r.kampanye) {
+      const [, eRange] = MA.range(), d5 = MA.addDay(r.d1, 4);
+      MA.detailRow(tb, tr.node(), r.kampanye, r.d1, d5 < eRange ? d5 : eRange, () => { MA.openNew = null; dash.draw('tbNew'); });
+    }
+  });
+});
+dash.draw('tbNewEmpty', (el) => { el.textContent = MA.up && MA.newTest().length === 0 ? 'Tidak ada kampanye aktif yang D1-nya jatuh di periode ini.' : ''; });
+
+// Klik judul kolom untuk mengurutkan (klik lagi untuk membalik)
+MA.sortKey = null; MA.sortDir = -1;
+document.querySelectorAll('.ma #tabel-kampanye th[data-field]').forEach((th) => th.addEventListener('click', () => {
+  const f = th.dataset.field;
+  if (MA.sortKey === f) MA.sortDir = -MA.sortDir; else { MA.sortKey = f; MA.sortDir = (f === 'kampanye' || f === 'keputusan' || f === 'alasan' || f === 'hasil') ? 1 : -1; }
+  document.querySelectorAll('.ma #tabel-kampanye th[data-field]').forEach((h) => h.setAttribute('aria-sort', h === th ? (MA.sortDir > 0 ? 'ascending' : 'descending') : 'none'));
+  dash.draw('tbKampanye');
+}));
+dash.draw('tbEmpty', (el) => { const r = MA.rowsTabel(); el.textContent = r && r.length === 0 ? 'Tidak ada kampanye yang cocok di periode ini.' : ''; });
+
+// Tooltip
+function tipOf(el) { const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t); return t; }
+function showTip(el, t, ev, lines) {
+  t.replaceChildren(...lines.map((s, i) => { const d = document.createElement('div'); d.textContent = s; if (i === 0) d.style.fontWeight = '600'; return d; }));
+  t.hidden = false;
+  const b = el.getBoundingClientRect();
+  let x = ev.clientX - b.left + 12, y = ev.clientY - b.top + 12;
+  if (x + t.offsetWidth > b.width) x = Math.max(0, ev.clientX - b.left - t.offsetWidth - 12);
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+
+// Grafik harian: batang membulat, label net profit berbentuk pil, hari dalam bahasa Indonesia
+MA.HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+MA.jtPendek = (v) => { const a = Math.abs(v), s = v >= 0 ? '+' : '−';
+  return s + (a >= 1e6 ? (a / 1e6).toLocaleString('id-ID', {maximumFractionDigits: a >= 1e7 ? 1 : 2}) + ' jt' : Math.round(a / 1e3).toLocaleString('id-ID') + ' rb'); };
+MA.harianData = () => {
+  const d = MA.src('harian_total'); if (d.status !== 'ok') return null;
+  return d.data.map((r) => { const biaya = r.spend_meta * (1 + MA.PPN); return {...r, biaya, net: r.komisi - biaya}; }).sort((a, b) => a.tanggal < b.tanggal ? -1 : 1);
+};
+dash.draw('harianChips', (el) => {
+  el.replaceChildren();
+  const all = MA.harianData(); if (!all) return;
+  const [s, e] = MA.range(), d = all.filter((r) => r.tanggal >= s && r.tanggal <= e); if (!d.length) return;
+  const tot = d.reduce((a, r) => a + r.net, 0), best = d.reduce((a, r) => r.net > a.net ? r : a), worst = d.reduce((a, r) => r.net < a.net ? r : a);
+  const tg = (t) => { const x = new Date(t + 'T00:00:00Z'); return MA.HARI[x.getUTCDay()] + ', ' + d3.utcFormat('%-d %b')(x); };
+  const chip = (cls, lab, val) => { const c = d3.select(el).append('div').attr('class', 'hchip ' + cls); c.append('span').attr('class', 'hl').text(lab); c.append('span').attr('class', 'hv').text(val); };
+  chip(tot >= 0 ? 'pos' : 'neg', 'Total net profit', (tot >= 0 ? '+' : '') + MA.rp(tot));
+  chip('neu', 'Rata-rata per hari', MA.jtPendek(tot / d.length));
+  if (d.length > 1) {
+    chip(best.net >= 0 ? 'pos' : 'neg', 'Hari terbaik', tg(best.tanggal) + ' · ' + MA.jtPendek(best.net));
+    chip(worst.net < 0 ? 'neg' : 'neu', 'Hari terendah', tg(worst.tanggal) + ' · ' + MA.jtPendek(worst.net));
+  }
+});
+dash.draw('dailyChart2', (el) => {
+  const data = MA.harianData();
+  if (!data) { el.textContent = '—'; return; }
+  const [s, e] = MA.range();
+  el.replaceChildren();
+  const W = el.clientWidth || 600, H = 300, m = {t: 40, r: 8, b: 40, l: 8};
+  const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img').attr('aria-label', 'Komisi dan biaya iklan plus PPN per hari, dengan net profit di atas tiap hari');
+  const y = d3.scaleLinear().domain([0, d3.max(data, (r) => Math.max(r.komisi, r.biaya)) || 1]).nice().range([H - m.b, m.t]);
+  const fmtAx = (v) => v >= 1e6 ? (v / 1e6).toLocaleString('id-ID') + ' jt' : v === 0 ? '0' : (v / 1e3).toLocaleString('id-ID') + ' rb';
+  const ya = svg.append('g').attr('class', 'ax').call(d3.axisLeft(y).ticks(4).tickFormat(fmtAx).tickSize(0));
+  m.l = (d3.max(ya.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 30) + 14;
+  ya.attr('transform', `translate(${m.l - 8},0)`); ya.select('.domain').remove();
+  const x = d3.scaleBand().domain(data.map((r) => r.tanggal)).range([m.l, W - m.r]).padding(0.28);
+  const bw = Math.min(28, x.bandwidth() * 0.46), gap = Math.min(4, x.bandwidth() * 0.06), cx = x.bandwidth() / 2;
+  svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('class', 'gl').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+  const t = tipOf(el);
+  const atas = (x0, y0, w, h, r) => { if (h <= 0) return ''; r = Math.min(r, w / 2, h); return `M${x0},${y0 + h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + h}Z`; };
+  const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (r) => `translate(${x(r.tanggal)},0)`)
+    .attr('class', (r) => r.tanggal >= s && r.tanggal <= e ? 'day' : 'day off');
+  g.append('rect').attr('class', 'hov').attr('x', -6).attr('y', m.t - 34).attr('width', x.bandwidth() + 12).attr('height', H - m.b - m.t + 34).attr('rx', 12);
+  g.append('path').attr('class', 'bk').attr('d', (r) => atas(cx - gap / 2 - bw, y(r.komisi), bw, y(0) - y(r.komisi), 7));
+  g.append('path').attr('class', 'bb').attr('d', (r) => atas(cx + gap / 2, y(r.biaya), bw, y(0) - y(r.biaya), 7));
+  if (x.bandwidth() >= 34) {
+    const lb = g.append('g').attr('class', (r) => 'nl ' + (r.net >= 0 ? 'pos' : 'neg')).attr('transform', (r) => `translate(${cx},${y(Math.max(r.komisi, r.biaya)) - 16})`);
+    lb.append('rect'); lb.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').text((r) => MA.jtPendek(r.net));
+    lb.each(function () { const g2 = d3.select(this), w = g2.select('text').node().getComputedTextLength() + 16; g2.select('rect').attr('x', -w / 2).attr('y', -10).attr('width', w).attr('height', 20).attr('rx', 10); });
+  }
+  const step = x.bandwidth() < 26 ? 2 : 1;
+  const xl = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (r) => `translate(${x(r.tanggal) + cx},${H - m.b + 18})`)
+    .attr('class', (r) => 'xl' + (r.tanggal >= s && r.tanggal <= e ? '' : ' off'));
+  xl.filter((r, i) => i % step === 0).append('text').attr('text-anchor', 'middle').attr('class', 'xd').text((r) => new Date(r.tanggal + 'T00:00:00Z').getUTCDate());
+  if (x.bandwidth() >= 26) xl.append('text').attr('text-anchor', 'middle').attr('dy', '1.35em').attr('class', 'xw').text((r) => MA.HARI[new Date(r.tanggal + 'T00:00:00Z').getUTCDay()]);
+  g.append('rect').attr('width', x.bandwidth()).attr('y', m.t - 34).attr('height', H - m.b - m.t + 34).style('fill', 'transparent').style('cursor', 'pointer')
+    .on('pointerenter', function () { d3.select(this.parentNode).classed('hover', true); })
+    .on('pointermove', (ev, r) => showTip(el, t, ev, [d3.utcFormat('%-d %b %Y')(new Date(r.tanggal + 'T00:00:00Z')), 'Komisi ' + MA.rp(r.komisi), 'Spend + PPN ' + MA.rp(r.biaya), 'Net profit ' + (r.net >= 0 ? '+' : '') + MA.rp(r.net), 'ROAS ' + MA.x(r.biaya ? r.komisi / r.biaya : null), 'Klik untuk lihat hari ini saja']))
+    .on('pointerleave', function () { d3.select(this.parentNode).classed('hover', false); t.hidden = true; })
+    .on('click', (ev, r) => setRange(r.tanggal, r.tanggal));
+});
+
+</script>
+</body>
+</html>
