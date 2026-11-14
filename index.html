@@ -220,6 +220,12 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .ma .primary[disabled] { opacity: .5; cursor: default; }
 .ma .upstatus { font-size: var(--cds-font-size-caption); line-height: 1.6; white-space: pre-line; }
 .ma .upstatus.err { color: var(--color-bad); } .ma .upstatus.ok { color: var(--color-ok); }
+.ma .boost { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; letter-spacing: .02em; }
+.ma .boost.yes { background: #6D28D9; color: #fff; }
+.ma .boost.no { background: var(--color-bg); color: var(--color-fg-muted); border: 1px solid var(--color-border-line); font-weight: 600; }
+.ma td.c, .ma th.c { text-align: center; }
+.ma .cpcref { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--color-fg); }
+.ma .cpcref input { width: 72px; font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg); }
 .ma .foot { text-align: center; padding: 20px 0 4px; border-top: 1px solid var(--color-border-line); font-size: 13px; color: var(--color-fg-muted); }
 .ma .foot b { color: var(--color-fg); font-weight: 700; }
 .ma .foot .love { color: var(--ma-accent); font-size: 15px; }
@@ -350,7 +356,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       </div>
       <input class="search" id="cari" type="search" placeholder="Cari nama kampanye…" aria-label="Cari nama kampanye">
     </div>
-    <div class="tierleg"><span>Warna baris &amp; kolom:</span><span class="tier t-cuan">▲ CUAN</span><span>ROAS ≥ 1,5×</span><span class="tier t-tipis">■ TIPIS</span><span>1–1,5×</span><span class="tier t-boncos">▼ BONCOS</span><span>&lt; 1×</span><span>· klik judul kolom untuk mengurutkan · <b>klik baris untuk rincian harian</b></span></div>
+    <div class="tierleg"><span>Warna baris &amp; kolom:</span><span class="tier t-cuan">▲ CUAN</span><span>ROAS ≥ 1,5×</span><span class="tier t-tipis">■ TIPIS</span><span>1–1,5×</span><span class="tier t-boncos">▼ BONCOS</span><span>&lt; 1×</span><span>· klik judul kolom untuk mengurutkan · <b>klik baris untuk rincian harian</b></span>
+      <label class="cpcref" title="Booster YES jika klik Meta ≥ 2× dari (spend ÷ CPC acuan)">⚡ Booster: CPC acuan Rp <input type="number" id="cpc-acuan" min="1" step="1" value="100" aria-label="CPC acuan untuk Booster"></label></div>
     <div class="tw">
       <table id="tabel-kampanye">
         <thead><tr>
@@ -363,6 +370,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <th class="n" data-field="klik">Klik Meta</th>
           <th class="n" data-field="order">Order</th>
           <th class="n" data-field="gmv">GMV</th>
+          <th class="c" data-field="boost" title="YES jika klik Meta minimal 2× dari klik yang wajar untuk spend-nya (spend ÷ CPC acuan)">Booster</th>
           <th data-field="keputusan">Saran</th>
           <th data-field="alasan">Alasan</th>
         </tr></thead>
@@ -380,6 +388,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <li><b>ROAS</b> = komisi ÷ biaya. <b>ROI</b> = net profit ÷ biaya. <b>Periode sebelumnya</b> = jumlah hari yang sama tepat sebelum periode dipilih; kosong kalau datanya tidak ada di file.</li>
       <li><b>Per kampanye</b>: komisi dihubungkan lewat Tag_link1 = nama kampanye. Tag yang sama juga dipakai trafik organik Reels, jadi ROAS per kampanye adalah gabungan iklan + organik.</li>
       <li><b>Aturan saran (kampanye aktif)</b>: biaya &lt; Rp60.000 → tunggu data; ROAS &lt; 1× → matikan; 3 hari terakhir periode ROAS &lt; 1× (biaya ≥ Rp30.000) → waspada; ROAS ≥ 3× → scale; ≥ 1,5× → pertahankan; 1–1,5× → ganti kreatif. Kampanye yang sudah mati tapi cuan (ROAS ≥ 1,5×) → layak dinyalakan lagi.</li>
+      <li><b>Booster</b>: klik wajar = spend (tanpa PPN) ÷ CPC acuan (default Rp100, bisa diubah). <b>YES</b> kalau klik Meta yang didapat ≥ 2× klik wajar. Contoh: spend Rp20.000 dengan CPC acuan Rp100 → wajar 200 klik; dapat 400 klik atau lebih = Booster YES. Angka di sebelahnya = berapa kali lipat dari klik wajar.</li>
       <li>Status aktif/nonaktif diambil dari kolom "Penayangan kampanye" di file Meta, tidak berubah mengikuti filter tanggal.</li>
       <li>Semua perhitungan berjalan di browser Anda. File tidak dikirim atau disimpan ke server mana pun.</li>
     </ul>
@@ -538,6 +547,8 @@ window.MA = {
   chip: (k) => ({'Scale +20–30%':'ok','Pertahankan':'ok','Nyalakan lagi?':'ok','Waspada turun':'warn','Ganti kreatif':'warn','Tunggu data':'warn','Matikan':'bad','Cek: belum tayang':'mut','Organik':'mut','Sudah tepat mati':'mut','Arsip':'mut'})[k] || 'mut',
   seg: 'aktif', q: '', PPN: PPN, up: null, upMsg: '', upCls: ''
 };
+// CPC acuan untuk kolom Booster (bisa diubah di atas Daftar kampanye)
+MA.cpcAcuan = () => +(dash.params().cpc) || 100;
 // Data hanya berasal dari 2 file yang di-upload; tanpa upload, dashboard kosong
 MA.src = (name) => MA.up ? {status: 'ok', data: MA.up[name]} : {status: 'empty', data: []};
 MA.days = () => { const d = MA.src('harian_total'); return d.status === 'ok' && d.data ? d.data.map((r) => r.tanggal).sort() : []; };
@@ -624,7 +635,9 @@ MA.def('kampanye_periode', {
       else if (roas < 1) [k, a] = ['Sudah tepat mati', 'Saat jalan ROAS ' + fx(roas) + '× (rugi).'];
       else [k, a] = ['Arsip', 'Saat jalan ROAS ' + fx(roas) + '× (tipis).'];
       return {kampanye: o.kampanye, status, biaya: Math.round(biaya), komisi: o.komisi, profit: Math.round(o.komisi - biaya),
-        roas, roas_3h, order: o.order, klik: o.klik, gmv: o.gmv, hasil, keputusan: k, alasan: a};
+        roas, roas_3h, order: o.order, klik: o.klik, gmv: o.gmv, hasil, keputusan: k, alasan: a,
+        klik_wajar: o.spend_meta > 0 ? o.spend_meta / MA.cpcAcuan() : null,
+        boost: o.spend_meta > 0 ? o.klik / (o.spend_meta / MA.cpcAcuan()) : null};
     });
   }
 });
@@ -881,6 +894,7 @@ dash.draw('tbKampanye', (tb) => {
     {f: 'klik', fmt: MA.n, cls: 'n'},
     {f: 'order', fmt: MA.n, cls: 'n'},
     {f: 'gmv', fmt: MA.rp, cls: 'n'},
+    {f: 'boost', kind: 'boost'},
     {f: 'keputusan', kind: 'chip'},
     {f: 'alasan', cls: 'why'}
   ];
@@ -906,6 +920,14 @@ dash.draw('tbKampanye', (tb) => {
       cls = 'n'; const t = c.tierOf(d.r);
       if (v == null || t == null) td.text('—');
       else td.append('span').attr('class', 'pill p-' + t).text(MA.x(v));
+    } else if (c.kind === 'boost') {
+      cls = 'c';
+      if (v == null) td.text('—');
+      else {
+        const yes = v >= 2, sp = td.append('span').attr('class', 'boost ' + (yes ? 'yes' : 'no'))
+          .attr('title', 'Klik Meta ' + MA.n(d.r.klik) + ' vs wajar ' + MA.n(d.r.klik_wajar) + ' (spend ÷ CPC acuan Rp ' + MA.n(MA.cpcAcuan()) + ')');
+        sp.text((yes ? '⚡ YES' : 'No') + ' · ' + MA.x(v));
+      }
     } else if (c.kind === 'chip') {
       td.append('span').attr('class', 'chip ' + MA.chip(v)).text(v);
     } else {
@@ -1057,6 +1079,10 @@ dash.draw('tbNew', (tb) => {
   });
 });
 dash.draw('tbNewEmpty', (el) => { el.textContent = MA.up && MA.newTest().length === 0 ? 'Tidak ada kampanye aktif yang D1-nya jatuh di periode ini.' : ''; });
+
+// CPC acuan Booster
+const cpcIn = document.getElementById('cpc-acuan');
+if (cpcIn) cpcIn.addEventListener('change', () => { const v = Math.round(+cpcIn.value); if (v > 0) dash.setParams({cpc: v}); else cpcIn.value = MA.cpcAcuan(); });
 
 // Klik judul kolom untuk mengurutkan (klik lagi untuk membalik)
 MA.sortKey = null; MA.sortDir = -1;
