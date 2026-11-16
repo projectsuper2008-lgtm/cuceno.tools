@@ -178,6 +178,34 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .ma #tabel-new td.netc.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
 .ma #tabel-new td.netc.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
 .ma #tabel-new td.netc.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+.ma #tabel-review { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.ma #tabel-review th { text-transform: uppercase; font-size: 11px; letter-spacing: .04em; padding: 12px; }
+.ma #tabel-review th.c, .ma #tabel-review td.c { text-align: center; }
+.ma #tabel-review td { padding: 10px 12px; vertical-align: middle; border-bottom: 1px solid var(--color-border-line); }
+.ma #tabel-review tbody tr td:first-child { border-left: 5px solid transparent; white-space: nowrap; }
+.ma #tabel-review tbody tr.row-cuan td:first-child { border-left-color: var(--cuan-solid); }
+.ma #tabel-review tbody tr.row-tipis td:first-child { border-left-color: var(--tipis-solid); }
+.ma #tabel-review tbody tr.row-boncos td:first-child { border-left-color: var(--boncos-solid); }
+.ma #tabel-review tbody tr.clickable { cursor: pointer; }
+.ma #tabel-review tbody tr.clickable:hover .nm1 { color: var(--ma-accent); text-decoration: underline; }
+.ma #tabel-review .nm1 { font-weight: 650; }
+.ma #tabel-review .nm2 { font-size: 11px; color: var(--color-fg-muted); margin-top: 2px; }
+.ma #tabel-review td.dcell { text-align: center; min-width: 110px; border-left: 1px solid var(--color-border-line); }
+.ma #tabel-review td.dcell.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma #tabel-review td.dcell.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma #tabel-review td.dcell.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+.ma #tabel-review td.dcell.future { background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--color-fg) 5%, transparent) 6px 12px); }
+.ma #tabel-review .dtgl { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; margin-bottom: 4px; }
+.ma #tabel-review .dcpc { font-size: 12px; font-weight: 650; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.ma #tabel-review .dmut { font-size: 12px; color: var(--color-fg-muted); }
+.ma #tabel-review .trend { font-size: 11px; font-weight: 800; }
+.ma #tabel-review td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ma #tabel-review td.netc { font-weight: 800; font-size: 14px; border-left: 1px solid var(--color-border-line); }
+.ma #tabel-review td.netc.bg-cuan { background: var(--cuan-bg); color: var(--cuan-fg); }
+.ma #tabel-review td.netc.bg-tipis { background: var(--tipis-bg); color: var(--tipis-fg); }
+.ma #tabel-review td.netc.bg-boncos { background: var(--boncos-bg); color: var(--boncos-fg); }
+.ma #tabel-review td.dcell { min-width: 96px; }
+.ma #tabel-review .umur { margin-left: 6px; }
 
 /* Notifikasi sinkron tag */
 .ma .notif { display: flex; flex-direction: column; gap: 8px; }
@@ -378,6 +406,23 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       </table>
     </div>
     <div class="empty" data-draw="tbEmpty"></div>
+  </section>
+
+  <section class="card" id="review10">
+    <div class="sechead">
+      <div>
+        <h2>Active Review 10 Days</h2>
+        <p class="sub">Semua kampanye <b>aktif</b> yang ada spend dalam <b>10 hari terakhir</b> (dihitung mundur dari tanggal akhir filter). Tiap hari: ROAS (komisi ÷ spend + PPN), CPC (spend ÷ klik Meta), dan panah naik/turun dibanding hari sebelumnya. Net profit &amp; ROAS total = gabungan 10 hari itu. Diurutkan dari net profit paling rugi.</p>
+      </div>
+    </div>
+    <div class="tierleg"><span class="tier t-cuan">▲ CUAN</span><span>ROAS ≥ 1,5×</span><span class="tier t-tipis">■ TIPIS</span><span>1–1,5×</span><span class="tier t-boncos">▼ BONCOS</span><span>&lt; 1×</span><span>· arsir = kampanye belum jalan · klik baris untuk rincian harian</span></div>
+    <div class="tw">
+      <table id="tabel-review">
+        <thead data-draw="thReview"></thead>
+        <tbody data-draw="tbReview"></tbody>
+      </table>
+    </div>
+    <div class="empty" data-draw="tbReviewEmpty"></div>
   </section>
 
   <details id="catatan">
@@ -712,7 +757,7 @@ if (upGo) upGo.addEventListener('click', async () => {
   } finally { upGo.disabled = false; }
 });
 if (upReset) upReset.addEventListener('click', () => {
-  MA.up = null; MA.cache = {}; MA.openMain = null; MA.openNew = null;
+  MA.up = null; MA.cache = {}; MA.openMain = null; MA.openNew = null; MA.openRev = null;
   document.querySelectorAll('.ma #upload input[type=file]').forEach((el) => { el.value = ''; });
   setMsg('Data sudah direset. Upload lagi laporan Meta Ads dan laporan komisi Shopee.', 'ok');
   dash.setParams({start: '', end: '', up: Date.now()});
@@ -956,11 +1001,12 @@ dash.draw('tbKampanye', (tb) => {
 });
 
 // Rincian harian per tag: terbuka langsung di bawah baris yang diklik (klik lagi untuk menutup)
-MA.openMain = null; MA.openNew = null; MA.scrollTo = null;
+MA.openMain = null; MA.openNew = null; MA.openRev = null; MA.scrollTo = null;
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
   if (MA.openMain) { MA.openMain = null; dash.draw('tbKampanye'); }
   if (MA.openNew) { MA.openNew = null; dash.draw('tbNew'); }
+  if (MA.openRev) { MA.openRev = null; dash.draw('tbReview'); }
 });
 MA.detailRow = (tbody, afterTr, k, s, e, onClose) => {
   const ncol = tbody.closest('table').querySelectorAll('thead th').length;
@@ -1107,6 +1153,87 @@ dash.draw('tbNew', (tb) => {
   });
 });
 dash.draw('tbNewEmpty', (el) => { el.textContent = MA.up && MA.newTest().length === 0 ? 'Tidak ada kampanye aktif yang D1-nya jatuh di 5 hari terakhir.' : ''; });
+
+// ACTIVE REVIEW 10 DAYS: semua kampanye aktif, 10 hari kalender terakhir s.d. tanggal akhir filter
+MA.review = () => {
+  if (!MA.up || !MA.days().length) return null;
+  const last = MA.range()[1]; if (!last) return null;
+  const tgl = d3.range(10).map((i) => MA.addDay(last, i - 9));
+  const st = new Map(MA.up.info_kampanye.map((r) => [r.kampanye, r.status]));
+  const by = new Map();
+  for (const r of MA.up.harian_kampanye) {
+    if (st.get(r.kampanye) !== 'Aktif') continue;
+    if (!by.has(r.kampanye)) by.set(r.kampanye, new Map());
+    by.get(r.kampanye).set(r.tanggal, r);
+  }
+  const out = [];
+  for (const [k, m] of by) {
+    let d1 = null; for (const [t, r] of m) if (r.spend_meta > 0 && (!d1 || t < d1)) d1 = t;
+    if (!d1 || d1 > last) continue;
+    const D = tgl.map((t) => {
+      if (t < MA.days()[0]) return {t, belum: true, nodata: true};
+      if (t < d1) return {t, belum: true};
+      const r = m.get(t) || {spend_meta: 0, klik: 0, komisi: 0, order: 0};
+      const biaya = r.spend_meta * (1 + MA.PPN);
+      return {t, spend: r.spend_meta, biaya, komisi: r.komisi, klik: r.klik, order: r.order,
+        roas: biaya > 0 ? r.komisi / biaya : null, cpc: r.klik > 0 ? r.spend_meta / r.klik : null};
+    });
+    const ada = D.filter((x) => !x.belum);
+    const biaya = ada.reduce((a, x) => a + x.biaya, 0), komisi = ada.reduce((a, x) => a + x.komisi, 0);
+    if (!(biaya > 0)) continue;
+    out.push({kampanye: k, d1, D, biaya, komisi, net: komisi - biaya, roas: komisi / biaya});
+  }
+  out.sort((a, b) => a.net - b.net || a.kampanye.localeCompare(b.kampanye));
+  return {tgl, from: tgl[0], to: last, rows: out};
+};
+dash.draw('thReview', (th) => {
+  const R = MA.review(), tgl = R ? R.tgl : d3.range(10).map(() => null);
+  const tr = d3.select(th).selectAll('tr').data([0]).join('tr');
+  tr.selectAll('th').remove();
+  tr.append('th').text('Tag / Kampanye');
+  tgl.forEach((t, i) => tr.append('th').attr('class', 'c').text(t ? d3.utcFormat('%-d %b')(new Date(t + 'T00:00:00Z')) : 'H' + (i + 1)));
+  tr.append('th').attr('class', 'n').text('Net profit');
+  tr.append('th').attr('class', 'c').text('ROAS total');
+});
+dash.draw('tbReview', (tb) => {
+  d3.select(tb).selectAll('*').remove();
+  const R = MA.review(); if (!R) return;
+  R.rows.forEach((r) => {
+    const tr = d3.select(tb).append('tr').attr('class', 'clickable row-' + MA.tier(r.roas)).attr('title', 'Klik untuk lihat rincian harian')
+      .classed('is-open', MA.openRev === r.kampanye)
+      .on('click', () => { MA.openRev = MA.openRev === r.kampanye ? null : r.kampanye; MA.scrollTo = MA.openRev; dash.draw('tbReview'); });
+    const nm = tr.append('td').attr('class', 'nm');
+    const n1 = nm.append('div').attr('class', 'nm1');
+    n1.append('span').attr('class', 'chev').text(MA.openRev === r.kampanye ? '▾' : '▸');
+    n1.append('span').text(r.kampanye);
+    const u = MA.umur(r.kampanye);
+    if (u) n1.append('span').attr('class', 'umur ' + (u.n > 5 ? 'lama' : 'test')).attr('title', u.tip).text(u.label);
+    nm.append('div').attr('class', 'nm2').text('D1: ' + MA.tgl(r.d1) + (r.d1 === MA.days()[0] ? ' (awal data)' : ''));
+    r.D.forEach((x, i) => {
+      const td = tr.append('td').attr('class', 'dcell');
+      td.append('div').attr('class', 'dtgl').text(d3.utcFormat('%-d %b')(new Date(x.t + 'T00:00:00Z')));
+      if (x.belum) { td.classed('future', true); td.append('div').attr('class', 'dmut').text(x.nodata ? 'tidak ada data' : 'belum jalan'); return; }
+      if (x.roas == null) { td.append('div').attr('class', 'dmut').text(x.komisi > 0 ? 'komisi ' + MA.rp(x.komisi) : 'tidak ada spend'); return; }
+      const t = MA.tier(x.roas);
+      td.classed('bg-' + t, true);
+      const p = td.append('div');
+      p.append('span').attr('class', 'pill p-' + t).text(MA.x(x.roas));
+      const prev = i > 0 ? r.D[i - 1] : null;
+      if (prev && !prev.belum && prev.roas != null) p.append('span').attr('class', 'trend').text(x.roas > prev.roas ? ' ▲' : x.roas < prev.roas ? ' ▼' : ' =');
+      td.append('div').attr('class', 'dcpc').text('CPC ' + (x.cpc == null ? '—' : MA.rp(x.cpc)));
+      td.attr('title', MA.tgl(x.t) + '\nSpend + PPN ' + MA.rp(x.biaya) + '\nKomisi ' + MA.rp(x.komisi) + '\nKlik ' + MA.n(x.klik) + ' · Order ' + MA.n(x.order));
+    });
+    tr.append('td').attr('class', 'n netc bg-' + MA.tier(r.roas))
+      .attr('title', 'Spend + PPN ' + MA.rp(r.biaya) + '\nKomisi ' + MA.rp(r.komisi))
+      .text((r.net >= 0 ? '+' : '') + MA.rp(r.net));
+    tr.append('td').attr('class', 'c').append('span').attr('class', 'pill p-' + MA.tier(r.roas)).text(MA.x(r.roas));
+    if (MA.openRev === r.kampanye) {
+      const s0 = r.d1 > R.from ? r.d1 : R.from;
+      MA.detailRow(tb, tr.node(), r.kampanye, s0, R.to, () => { MA.openRev = null; dash.draw('tbReview'); });
+    }
+  });
+});
+dash.draw('tbReviewEmpty', (el) => { const R = MA.review(); el.textContent = R && R.rows.length === 0 ? 'Tidak ada kampanye aktif dengan spend di 10 hari terakhir.' : ''; });
 
 // Klik judul kolom untuk mengurutkan (klik lagi untuk membalik)
 MA.sortKey = null; MA.sortDir = -1;
