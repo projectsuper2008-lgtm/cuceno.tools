@@ -1,6 +1,8 @@
 # ANALISA ADI — Instant Kill
 
-Dashboard analisa Meta Ads × Shopee Affiliate. Tools dibuat oleh RocketBersamaTechnology · created with ♥
+Dashboard analisa Meta Ads × Shopee Affiliate. Tools dibuat oleh AdiCuceno · created with ♥
+
+**Website:** https://projectsuper2008-lgtm.github.io/cuceno.tools/
 
 ## Cara pakai
 1. Buka website-nya.
@@ -12,7 +14,5 @@ Semua perhitungan berjalan di browser pengguna. File tidak dikirim atau disimpan
 ## Isi
 - `index.html` — seluruh aplikasi (satu file, tanpa server, tanpa database).
 
-## Deploy ke Vercel
-1. Upload repo ini ke GitHub.
-2. Di vercel.com → Add New → Project → Import repo ini.
-3. Framework Preset: **Other**. Tidak perlu build command. Klik **Deploy**.
+## Hosting
+Di-host gratis lewat GitHub Pages (Settings → Pages → Deploy from a branch → `main` / root). Setiap push ke `main` otomatis tayang dalam 1–2 menit.
